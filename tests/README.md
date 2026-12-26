@@ -1,6 +1,6 @@
 # OANDA MCP Server Test Suite
 
-Comprehensive pytest test suite for the OANDA MCP Server with 80%+ code coverage.
+Pytest suite for the OANDA MCP Server (412 tests; OANDA is always mocked). Run `pytest tests --cov` for coverage of the `oanda_mcp` package.
 
 ## Test Structure
 
