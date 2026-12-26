@@ -9,6 +9,7 @@ Tests cover:
 """
 
 import pytest
+import sys
 import time
 import asyncio
 import threading
@@ -37,7 +38,7 @@ class TestTokenBucketLimiter:
         allowed, headers = limiter.is_allowed("client_first_req", "endpoint_first_req")
         assert allowed is True
         # After first request, should have tokens available (burst allows initial batch)
-        remaining = int(headers['X-RateLimit-Remaining'])
+        remaining = int(headers["X-RateLimit-Remaining"])
         assert remaining >= 0
 
     def test_rate_limit_exceeded(self):
@@ -50,7 +51,7 @@ class TestTokenBucketLimiter:
         # Next request should be denied
         allowed, headers = limiter.is_allowed("client1", "endpoint1")
         assert allowed is False
-        assert 'Retry-After' in headers
+        assert "Retry-After" in headers
 
     def test_per_client_isolation(self):
         """Test rate limits are tracked per client"""
@@ -101,9 +102,9 @@ class TestTokenBucketLimiter:
         limiter = TokenBucketLimiter(100, 100)
         allowed, headers = limiter.is_allowed("client1", "endpoint1")
 
-        assert 'X-RateLimit-Limit' in headers
-        assert 'X-RateLimit-Remaining' in headers
-        assert 'X-RateLimit-Reset' in headers
+        assert "X-RateLimit-Limit" in headers
+        assert "X-RateLimit-Remaining" in headers
+        assert "X-RateLimit-Reset" in headers
 
     def test_headers_on_429(self):
         """Test rate limit headers include Retry-After on 429"""
@@ -112,8 +113,8 @@ class TestTokenBucketLimiter:
         allowed, headers = limiter.is_allowed("client1", "endpoint1")
 
         assert allowed is False
-        assert 'Retry-After' in headers
-        assert int(headers['Retry-After']) > 0
+        assert "Retry-After" in headers
+        assert int(headers["Retry-After"]) > 0
 
     def test_reset_specific_endpoint(self):
         """Test reset() clears specific endpoint"""
@@ -146,7 +147,7 @@ class TestTokenBucketLimiter:
         headers1 = limiter.get_headers("client1", "endpoint1")
         headers2 = limiter.get_headers("client1", "endpoint1")
 
-        assert headers1['X-RateLimit-Remaining'] == headers2['X-RateLimit-Remaining']
+        assert headers1["X-RateLimit-Remaining"] == headers2["X-RateLimit-Remaining"]
 
     def test_burst_behavior(self):
         """Test burst size allows temporary spike above rate"""
@@ -239,9 +240,9 @@ class TestRateLimitDecorator:
         assert response.status_code == 429
 
         data = response.json()
-        assert data['errorCode'] == 'RATE_LIMIT_EXCEEDED'
-        assert 'errorMessage' in data
-        assert 'retryAfter' in data
+        assert data["errorCode"] == "RATE_LIMIT_EXCEEDED"
+        assert "errorMessage" in data
+        assert "retryAfter" in data
 
     def test_response_headers_present(self):
         """Test rate limit headers in response"""
@@ -265,8 +266,8 @@ class TestRateLimitDecorator:
             client.post("/test-post")
 
         response = client.post("/test-post")
-        assert 'Retry-After' in response.headers
-        assert int(response.headers['Retry-After']) > 0
+        assert "Retry-After" in response.headers
+        assert int(response.headers["Retry-After"]) > 0
 
     def test_different_endpoints_different_limits(self):
         """Test different endpoints have different rate limits"""
@@ -343,8 +344,8 @@ class TestRateLimiterEdgeCases:
         assert allowed1 is True
         assert allowed2 is True
         # Second request should have fewer tokens than first
-        remaining1 = int(headers1['X-RateLimit-Remaining'])
-        remaining2 = int(headers2['X-RateLimit-Remaining'])
+        remaining1 = int(headers1["X-RateLimit-Remaining"])
+        remaining2 = int(headers2["X-RateLimit-Remaining"])
         assert remaining2 < remaining1
 
     def test_cleanup_of_inactive_clients(self):
@@ -378,7 +379,7 @@ class TestRateLimiterLoadSimulation:
             # Should be allowed for first 1000, denied on 1001st
             if i < 1000:
                 assert allowed is True
-                assert 'X-RateLimit-Remaining' in headers
+                assert "X-RateLimit-Remaining" in headers
             else:
                 # At least one client/endpoint combo should hit limit
                 pass
@@ -386,7 +387,7 @@ class TestRateLimiterLoadSimulation:
     def test_concurrent_requests_stress(self):
         """Stress test with concurrent requests"""
         limiter = TokenBucketLimiter(100, 100)
-        results = {'allowed': 0, 'denied': 0, 'errors': 0}
+        results = {"allowed": 0, "denied": 0, "errors": 0}
         lock = threading.Lock()
 
         def worker():
@@ -395,12 +396,12 @@ class TestRateLimiterLoadSimulation:
                     allowed, headers = limiter.is_allowed("client1", "endpoint1")
                     with lock:
                         if allowed:
-                            results['allowed'] += 1
+                            results["allowed"] += 1
                         else:
-                            results['denied'] += 1
+                            results["denied"] += 1
             except Exception as e:
                 with lock:
-                    results['errors'] += 1
+                    results["errors"] += 1
 
         threads = [threading.Thread(target=worker) for _ in range(10)]
         for t in threads:
@@ -409,9 +410,9 @@ class TestRateLimiterLoadSimulation:
             t.join()
 
         # Should have exactly 100 allowed, 400 denied, 0 errors
-        assert results['allowed'] == 100
-        assert results['denied'] == 400
-        assert results['errors'] == 0
+        assert results["allowed"] == 100
+        assert results["denied"] == 400
+        assert results["errors"] == 0
 
     def test_many_clients_isolation(self):
         """Test isolation with many clients"""
@@ -434,14 +435,26 @@ class TestIntegrationWithRealApp:
     @pytest.fixture
     def app_with_mocks(self):
         """Fixture to create FastAPI app with mocked dependencies"""
-        with patch.dict('os.environ', {
-            'OANDA_API_KEY': 'test-key',
-            'OANDA_ACCOUNT_ID': '123456',
-            'OANDA_ENVIRONMENT': 'practice',
-            'DATABASE_URL': 'postgresql://test:test@localhost/test_db'
-        }):
-            from oanda_mcp.server import app
-            yield app
+        with (
+            patch.dict(
+                "os.environ",
+                {
+                    "OANDA_API_KEY": "test-key",
+                    "OANDA_ACCOUNT_ID": "123456",
+                    "OANDA_ENVIRONMENT": "practice",
+                    "DATABASE_URL": "postgresql://test:test@localhost/test_db",
+                },
+            ),
+            patch("oandapyV20.API") as mock_api,
+        ):
+            # Never reach OANDA from tests: the client is a mock that fails
+            mock_api.return_value.request.side_effect = ConnectionError("offline test")
+            sys.modules.pop("oanda_mcp.server", None)
+            import importlib
+
+            server = importlib.import_module("oanda_mcp.server")
+            yield server.app
+            sys.modules.pop("oanda_mcp.server", None)
 
     @pytest.fixture
     def client(self, app_with_mocks):
@@ -515,6 +528,7 @@ class TestRateLimiterEdgeCasesWithDecorator:
     def test_delete_request_rate_limited(self):
         """Test DELETE requests are rate limited"""
         from oanda_mcp.rate_limiter import _rate_limiters
+
         # Clear any cached limiters to avoid test pollution
         _rate_limiters.clear()
 

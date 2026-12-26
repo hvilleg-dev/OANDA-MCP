@@ -22,12 +22,13 @@ import asyncpg
 logger = logging.getLogger(__name__)
 
 # Type variable for caching
-T = TypeVar('T')
+T = TypeVar("T")
 
 
 @dataclass
 class PoolStats:
     """Statistics for connection pool health monitoring"""
+
     active_connections: int = 0
     idle_connections: int = 0
     waiting_count: int = 0
@@ -40,10 +41,11 @@ class PoolStats:
 @dataclass
 class QueryStats:
     """Statistics for individual query performance"""
+
     query_hash: str
     execution_count: int = 0
     total_duration_ms: float = 0.0
-    min_duration_ms: float = float('inf')
+    min_duration_ms: float = float("inf")
     max_duration_ms: float = 0.0
     last_executed: Optional[datetime] = None
     error_count: int = 0
@@ -65,20 +67,17 @@ class QueryCache:
             ttl_seconds: Time-to-live for cached results (default 30 minutes)
         """
         self.ttl_seconds = ttl_seconds
-        self._cache: Dict[str, tuple[Any, datetime]] = {}
-        self._stats = {
-            "hits": 0,
-            "misses": 0,
-            "invalidations": 0
-        }
+        # key -> (result, cached_at, query text); the query text is kept for pattern invalidation
+        self._cache: Dict[str, tuple[Any, datetime, str]] = {}
+        self._stats = {"hits": 0, "misses": 0, "invalidations": 0}
         self._lock = asyncio.Lock()
 
-    def _make_key(self, query: str, args: tuple = None) -> str:
+    def _make_key(self, query: str, args: Optional[tuple] = None) -> str:
         """Generate cache key from query and arguments"""
         key_data = f"{query}:{json.dumps(args or [], default=str)}"
         return hashlib.sha256(key_data.encode()).hexdigest()
 
-    async def get(self, query: str, args: tuple = None) -> Optional[Any]:
+    async def get(self, query: str, args: Optional[tuple] = None) -> Optional[Any]:
         """
         Get cached query result if exists and not expired
 
@@ -92,8 +91,10 @@ class QueryCache:
         async with self._lock:
             key = self._make_key(query, args)
             if key in self._cache:
-                result, cached_time = self._cache[key]
-                if datetime.utcnow() - cached_time < timedelta(seconds=self.ttl_seconds):
+                result, cached_time, _query = self._cache[key]
+                if datetime.utcnow() - cached_time < timedelta(
+                    seconds=self.ttl_seconds
+                ):
                     self._stats["hits"] += 1
                     return result
                 else:
@@ -103,7 +104,7 @@ class QueryCache:
             self._stats["misses"] += 1
             return None
 
-    async def set(self, query: str, result: Any, args: tuple = None) -> None:
+    async def set(self, query: str, result: Any, args: Optional[tuple] = None) -> None:
         """
         Cache a query result
 
@@ -114,9 +115,9 @@ class QueryCache:
         """
         async with self._lock:
             key = self._make_key(query, args)
-            self._cache[key] = (result, datetime.utcnow())
+            self._cache[key] = (result, datetime.utcnow(), query)
 
-    async def invalidate(self, query_pattern: str = None) -> None:
+    async def invalidate(self, query_pattern: Optional[str] = None) -> None:
         """
         Invalidate cache entries. If query_pattern is None, clears all cache.
 
@@ -130,7 +131,8 @@ class QueryCache:
             else:
                 # Remove entries matching pattern
                 keys_to_delete = [
-                    key for key, (_, query_str) in self._cache.items()
+                    key
+                    for key, (_, _ts, query_str) in self._cache.items()
                     if query_pattern.lower() in query_str.lower()
                 ]
                 for key in keys_to_delete:
@@ -142,7 +144,11 @@ class QueryCache:
         """Get cache statistics"""
         async with self._lock:
             total_requests = self._stats["hits"] + self._stats["misses"]
-            hit_rate = (self._stats["hits"] / total_requests * 100) if total_requests > 0 else 0
+            hit_rate = (
+                (self._stats["hits"] / total_requests * 100)
+                if total_requests > 0
+                else 0
+            )
             return {
                 "hits": self._stats["hits"],
                 "misses": self._stats["misses"],
@@ -151,8 +157,8 @@ class QueryCache:
                 "cached_entries": len(self._cache),
                 "size_bytes": sum(
                     len(json.dumps(result, default=str).encode())
-                    for result, _ in self._cache.values()
-                )
+                    for result, _ts, _q in self._cache.values()
+                ),
             }
 
     async def size(self) -> int:
@@ -181,9 +187,15 @@ class PoolMonitor:
         """Capture current pool statistics"""
         async with self._lock:
             stats = PoolStats(
-                active_connections=self.pool._holders.__len__() if hasattr(self.pool, '_holders') else 0,
-                idle_connections=self.pool._queue.qsize() if hasattr(self.pool, '_queue') else 0,
-                timestamp=datetime.utcnow()
+                active_connections=(
+                    self.pool._holders.__len__()
+                    if hasattr(self.pool, "_holders")
+                    else 0
+                ),
+                idle_connections=(
+                    self.pool._queue.qsize() if hasattr(self.pool, "_queue") else 0
+                ),
+                timestamp=datetime.utcnow(),
             )
             self._stats_history.append(stats)
 
@@ -193,7 +205,9 @@ class PoolMonitor:
 
             return stats
 
-    async def record_query(self, query: str, duration_ms: float, error: bool = False) -> None:
+    async def record_query(
+        self, query: str, duration_ms: float, error: bool = False
+    ) -> None:
         """
         Record query execution statistics
 
@@ -239,7 +253,7 @@ class PoolMonitor:
             sorted_queries = sorted(
                 self._query_stats.values(),
                 key=lambda x: x.avg_duration_ms,
-                reverse=True
+                reverse=True,
             )[:limit]
 
             return {
@@ -252,10 +266,12 @@ class PoolMonitor:
                         "min_duration_ms": round(q.min_duration_ms, 2),
                         "max_duration_ms": round(q.max_duration_ms, 2),
                         "error_count": q.error_count,
-                        "last_executed": q.last_executed.isoformat() if q.last_executed else None
+                        "last_executed": (
+                            q.last_executed.isoformat() if q.last_executed else None
+                        ),
                     }
                     for q in sorted_queries
-                ]
+                ],
             }
 
 
@@ -276,7 +292,7 @@ class OptimizedConnectionPool:
         max_queries: int = 50000,
         cache_enabled: bool = True,
         cache_ttl_seconds: int = 1800,
-        enable_monitoring: bool = True
+        enable_monitoring: bool = True,
     ):
         """
         Initialize optimized connection pool
@@ -294,10 +310,12 @@ class OptimizedConnectionPool:
         self.min_size = min_size
         self.max_size = max_size
         self.max_queries = max_queries
-        self.pool: Optional[asyncpg.Pool] = None
+        self.pool: Any = None
 
-        self.cache = QueryCache(ttl_seconds=cache_ttl_seconds) if cache_enabled else None
-        self.monitor = None
+        self.cache = (
+            QueryCache(ttl_seconds=cache_ttl_seconds) if cache_enabled else None
+        )
+        self.monitor: Optional[PoolMonitor] = None
         self.enable_monitoring = enable_monitoring
 
     async def initialize(self) -> None:
@@ -320,19 +338,24 @@ class OptimizedConnectionPool:
 
         if self.enable_monitoring and self.pool:
             self.monitor = PoolMonitor(self.pool)
-            logger.info(f"Optimized connection pool initialized: min={self.min_size}, max={self.max_size}")
+            logger.info(
+                f"Optimized connection pool initialized: min={self.min_size}, max={self.max_size}"
+            )
         else:
             logger.info("Connection pool initialized (monitoring disabled)")
 
     @staticmethod
     def _get_optimized_connection_class():
         """Get optimized asyncpg connection class with validation"""
+
         class OptimizedConnection(asyncpg.connection.Connection):
             async def _init(self):
                 await super()._init()
                 # Set connection-level parameters
                 await self.execute("SET application_name = 'oanda-mcp'")
-                await self.execute("SET jit = off")  # Disable JIT for predictable performance
+                await self.execute(
+                    "SET jit = off"
+                )  # Disable JIT for predictable performance
 
         return OptimizedConnection
 
@@ -380,13 +403,7 @@ class OptimizedConnectionPool:
 
         return conn
 
-    async def execute(
-        self,
-        query: str,
-        *args,
-        cache: bool = False,
-        **kwargs
-    ) -> None:
+    async def execute(self, query: str, *args, cache: bool = False, **kwargs) -> None:
         """
         Execute a query (no return value)
 
@@ -403,7 +420,10 @@ class OptimizedConnectionPool:
             duration_ms = (time.time() - start) * 1000
 
             # Invalidate cache on modifications
-            if self.cache and any(query.strip().upper().startswith(op) for op in ['INSERT', 'UPDATE', 'DELETE']):
+            if self.cache and any(
+                query.strip().upper().startswith(op)
+                for op in ["INSERT", "UPDATE", "DELETE"]
+            ):
                 await self.cache.invalidate()
 
             if self.monitor:
@@ -411,13 +431,7 @@ class OptimizedConnectionPool:
         finally:
             await self.pool.release(conn)
 
-    async def fetch(
-        self,
-        query: str,
-        *args,
-        cache: bool = False,
-        **kwargs
-    ) -> list:
+    async def fetch(self, query: str, *args, cache: bool = False, **kwargs) -> list:
         """
         Execute query and return all rows
 
@@ -443,7 +457,7 @@ class OptimizedConnectionPool:
             duration_ms = (time.time() - start) * 1000
 
             # Convert records to dicts if needed
-            if result and hasattr(result[0], 'keys'):
+            if result and hasattr(result[0], "keys"):
                 result = [dict(row) for row in result]
 
             # Cache result
@@ -457,13 +471,7 @@ class OptimizedConnectionPool:
         finally:
             await self.pool.release(conn)
 
-    async def fetchval(
-        self,
-        query: str,
-        *args,
-        cache: bool = False,
-        **kwargs
-    ) -> Any:
+    async def fetchval(self, query: str, *args, cache: bool = False, **kwargs) -> Any:
         """
         Execute query and return single scalar value
 
@@ -504,7 +512,7 @@ class OptimizedConnectionPool:
         stats = {
             "pool": await self.monitor.get_pool_stats() if self.monitor else {},
             "queries": await self.monitor.get_query_stats() if self.monitor else {},
-            "cache": await self.cache.get_stats() if self.cache else {}
+            "cache": await self.cache.get_stats() if self.cache else {},
         }
         return stats
 
@@ -522,10 +530,7 @@ class OptimizedConnectionPool:
 
 
 async def create_optimized_pool(
-    database_url: str,
-    min_size: int = 5,
-    max_size: int = 20,
-    enable_cache: bool = True
+    database_url: str, min_size: int = 5, max_size: int = 20, enable_cache: bool = True
 ) -> OptimizedConnectionPool:
     """
     Factory function to create and initialize an optimized connection pool

@@ -14,34 +14,28 @@ import sys
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 # Clean server module from cache
-if 'oanda_mcp.server' in sys.modules:
-    del sys.modules['oanda_mcp.server']
-
-
-@pytest.fixture(scope="session")
-def event_loop():
-    """Create an event loop for async tests"""
-    loop = asyncio.get_event_loop_policy().new_event_loop()
-    yield loop
-    loop.close()
+if "oanda_mcp.server" in sys.modules:
+    del sys.modules["oanda_mcp.server"]
 
 
 @pytest.fixture
 def mock_oanda_client():
     """Mock OANDA API client"""
     mock_client = MagicMock()
-    mock_client.request = MagicMock(return_value={
-        "account": {
-            "id": "123456",
-            "alias": "Primary Account",
-            "currency": "USD",
-            "balance": "50000.00",
-            "unrealizedPL": "100.00",
-            "marginUsed": "5000.00",
-            "marginAvailable": "45000.00",
-            "marginRate": "0.02"
+    mock_client.request = MagicMock(
+        return_value={
+            "account": {
+                "id": "123456",
+                "alias": "Primary Account",
+                "currency": "USD",
+                "balance": "50000.00",
+                "unrealizedPL": "100.00",
+                "marginUsed": "5000.00",
+                "marginAvailable": "45000.00",
+                "marginRate": "0.02",
+            }
         }
-    })
+    )
     return mock_client
 
 
@@ -83,7 +77,7 @@ def sample_account_data():
             "commission": "50.00",
             "positions": [],
             "trades": [],
-            "orders": []
+            "orders": [],
         }
     }
 
@@ -96,25 +90,19 @@ def sample_order_data():
             "id": "order-123",
             "createTime": "2025-01-01T00:00:00Z",
             "state": "PENDING",
-            "clientExtensions": {
-                "id": "order-001"
-            },
+            "clientExtensions": {"id": "order-001"},
             "type": "MARKET",
             "instrument": "EUR_USD",
             "units": "1000",
             "timeInForce": "FOK",
             "priceBound": "1.08500",
             "triggerCondition": "DEFAULT",
-            "takeProfitOnFill": {
-                "price": "1.10000"
-            },
-            "stopLossOnFill": {
-                "price": "1.07000"
-            },
+            "takeProfitOnFill": {"price": "1.10000"},
+            "stopLossOnFill": {"price": "1.07000"},
             "tradeOpenDetails": {
                 "initialUnits": "1000",
-                "initialMarginRequired": "50.00"
-            }
+                "initialMarginRequired": "50.00",
+            },
         },
         "orderFillTransaction": {
             "id": "order-fill-123",
@@ -130,10 +118,10 @@ def sample_order_data():
             "tradeOpened": {
                 "tradeID": "trade-123",
                 "units": "1000",
-                "price": "1.08500"
-            }
+                "price": "1.08500",
+            },
         },
-        "relatedTransactionIDs": ["order-fill-123"]
+        "relatedTransactionIDs": ["order-fill-123"],
     }
 
 
@@ -156,17 +144,9 @@ def sample_trade_data():
             "financing": "0.00",
             "commission": "10.00",
             "closingTransactionIDs": [],
-            "clientExtensions": {
-                "id": "trade-001"
-            },
-            "takeProfitOrder": {
-                "id": "tp-order-123",
-                "price": "1.10000"
-            },
-            "stopLossOrder": {
-                "id": "sl-order-123",
-                "price": "1.07000"
-            }
+            "clientExtensions": {"id": "trade-001"},
+            "takeProfitOrder": {"id": "tp-order-123", "price": "1.10000"},
+            "stopLossOrder": {"id": "sl-order-123", "price": "1.07000"},
         }
     }
 
@@ -183,7 +163,7 @@ def sample_pending_orders():
                 "units": "500",
                 "state": "PENDING",
                 "priceBound": "1.07000",
-                "createTime": "2025-01-01T00:00:00Z"
+                "createTime": "2025-01-01T00:00:00Z",
             },
             {
                 "id": "order-101",
@@ -192,8 +172,8 @@ def sample_pending_orders():
                 "units": "-1000",
                 "state": "PENDING",
                 "priceBound": "1.25000",
-                "createTime": "2025-01-01T01:00:00Z"
-            }
+                "createTime": "2025-01-01T01:00:00Z",
+            },
         ]
     }
 
@@ -210,7 +190,7 @@ def sample_open_trades():
                 "openTime": "2025-01-01T00:00:00Z",
                 "state": "OPEN",
                 "units": "1000",
-                "unrealizedPL": "150.00"
+                "unrealizedPL": "150.00",
             },
             {
                 "id": "trade-101",
@@ -219,8 +199,8 @@ def sample_open_trades():
                 "openTime": "2025-01-01T12:00:00Z",
                 "state": "OPEN",
                 "units": "-500",
-                "unrealizedPL": "-75.00"
-            }
+                "unrealizedPL": "-75.00",
+            },
         ]
     }
 
@@ -236,20 +216,10 @@ def sample_candle_data():
                 "complete": True,
                 "volume": 1000,
                 "time": "2025-01-01T00:00:00Z",
-                "bid": {
-                    "o": "1.08000",
-                    "h": "1.09000",
-                    "l": "1.07000",
-                    "c": "1.08500"
-                },
-                "ask": {
-                    "o": "1.08010",
-                    "h": "1.09010",
-                    "l": "1.07010",
-                    "c": "1.08510"
-                }
+                "bid": {"o": "1.08000", "h": "1.09000", "l": "1.07000", "c": "1.08500"},
+                "ask": {"o": "1.08010", "h": "1.09010", "l": "1.07010", "c": "1.08510"},
             }
-        ]
+        ],
     }
 
 
@@ -263,15 +233,15 @@ def sample_pricing_data():
                 "time": "2025-01-01T00:00:00Z",
                 "bid": "1.08000",
                 "ask": "1.08010",
-                "status": "tradeable"
+                "status": "tradeable",
             },
             {
                 "instrument": "GBP_USD",
                 "time": "2025-01-01T00:00:00Z",
                 "bid": "1.25000",
                 "ask": "1.25010",
-                "status": "tradeable"
-            }
+                "status": "tradeable",
+            },
         ]
     }
 
@@ -290,7 +260,7 @@ def sample_instruments_data():
                 "maximumTradeUnitSize": "10000000",
                 "minimumTradeSize": 1,
                 "displayName": "EUR/USD",
-                "name": "EUR_USD"
+                "name": "EUR_USD",
             },
             {
                 "name": "British Pound/US Dollar",
@@ -301,8 +271,8 @@ def sample_instruments_data():
                 "maximumTradeUnitSize": "10000000",
                 "minimumTradeSize": 1,
                 "displayName": "GBP/USD",
-                "name": "GBP_USD"
-            }
+                "name": "GBP_USD",
+            },
         ]
     }
 
@@ -313,9 +283,7 @@ def sample_error_response():
     return {
         "errorCode": "INVALID_INSTRUMENT",
         "errorMessage": "The instrument provided is not valid for trading",
-        "orderRejectTransaction": {
-            "rejectReason": "INSUFFICIENT_MARGIN"
-        }
+        "orderRejectTransaction": {"rejectReason": "INSUFFICIENT_MARGIN"},
     }
 
 
@@ -337,10 +305,7 @@ def sample_mcp_tools_list():
             {
                 "name": "get_account",
                 "description": "Get account information",
-                "inputSchema": {
-                    "type": "object",
-                    "properties": {}
-                }
+                "inputSchema": {"type": "object", "properties": {}},
             },
             {
                 "name": "place_market_order",
@@ -349,19 +314,16 @@ def sample_mcp_tools_list():
                     "type": "object",
                     "properties": {
                         "instrument": {"type": "string"},
-                        "units": {"type": "integer"}
+                        "units": {"type": "integer"},
                     },
-                    "required": ["instrument", "units"]
-                }
+                    "required": ["instrument", "units"],
+                },
             },
             {
                 "name": "get_trades",
                 "description": "Get open trades",
-                "inputSchema": {
-                    "type": "object",
-                    "properties": {}
-                }
-            }
+                "inputSchema": {"type": "object", "properties": {}},
+            },
         ]
     }
 
@@ -382,7 +344,7 @@ def sample_account_summary():
             "pl": "5000.00",
             "resettablePL": "5000.00",
             "financing": "10.00",
-            "commission": "50.00"
+            "commission": "50.00",
         }
     }
 
@@ -409,8 +371,8 @@ def sample_transaction_data():
             "tradeOpened": {
                 "tradeID": "trade-123",
                 "units": "1000",
-                "price": "1.08500"
-            }
+                "price": "1.08500",
+            },
         }
     }
 
@@ -420,39 +382,27 @@ def sample_account_changes():
     """Sample account changes response"""
     return {
         "changes": {
-            "ordersCreated": [
-                {
-                    "id": "order-200",
-                    "type": "LIMIT",
-                    "state": "PENDING"
-                }
-            ],
+            "ordersCreated": [{"id": "order-200", "type": "LIMIT", "state": "PENDING"}],
             "ordersClosed": [],
             "ordersTriggered": [],
-            "trades": [
-                {
-                    "id": "trade-123",
-                    "units": "1000",
-                    "unrealizedPL": "100.00"
-                }
-            ],
+            "trades": [{"id": "trade-123", "units": "1000", "unrealizedPL": "100.00"}],
             "positions": [
                 {
                     "instrument": "EUR_USD",
                     "long": {
                         "units": "1000",
                         "realizedPL": "0.00",
-                        "unrealizedPL": "100.00"
+                        "unrealizedPL": "100.00",
                     },
                     "short": {
                         "units": "0",
                         "realizedPL": "0.00",
-                        "unrealizedPL": "0.00"
-                    }
+                        "unrealizedPL": "0.00",
+                    },
                 }
-            ]
+            ],
         },
-        "lastTransactionID": "100"
+        "lastTransactionID": "100",
     }
 
 
@@ -469,12 +419,11 @@ def client_env_vars(monkeypatch):
 def mock_v20_error():
     """Mock OANDA V20Error"""
     from oandapyV20.exceptions import V20Error
+
     error_response = {
         "errorCode": "INVALID_INSTRUMENT",
         "errorMessage": "The instrument provided is not valid",
-        "orderRejectTransaction": {
-            "rejectReason": "INSUFFICIENT_MARGIN"
-        }
+        "orderRejectTransaction": {"rejectReason": "INSUFFICIENT_MARGIN"},
     }
     return V20Error(json.dumps(error_response))
 
@@ -483,14 +432,14 @@ def mock_v20_error():
 def reset_modules():
     """Reset modules before each test to ensure clean imports"""
     # Clean up before test
-    modules_to_remove = [mod for mod in sys.modules if 'server' in mod]
+    modules_to_remove = [mod for mod in sys.modules if "server" in mod]
     for mod in modules_to_remove:
         sys.modules.pop(mod, None)
 
     yield
 
     # Clean up after test
-    modules_to_remove = [mod for mod in sys.modules if 'server' in mod]
+    modules_to_remove = [mod for mod in sys.modules if "server" in mod]
     for mod in modules_to_remove:
         sys.modules.pop(mod, None)
 
@@ -499,21 +448,24 @@ def reset_modules():
 def app_fixture_with_mocks():
     """Global fixture with mocked server components"""
     # Patch environment variables
-    env_patch = patch.dict('os.environ', {
-        'OANDA_API_KEY': 'test-key',
-        'OANDA_ACCOUNT_ID': '123456',
-        'OANDA_ENVIRONMENT': 'practice',
-        'CIRCUIT_BREAKER_THRESHOLD': '5',
-        'CIRCUIT_BREAKER_TIMEOUT': '60',
-        'CIRCUIT_BREAKER_BACKOFF_MULTIPLIER': '100',
-        'DATABASE_URL': 'postgresql://test:test@localhost/test_db'
-    })
+    env_patch = patch.dict(
+        "os.environ",
+        {
+            "OANDA_API_KEY": "test-key",
+            "OANDA_ACCOUNT_ID": "123456",
+            "OANDA_ENVIRONMENT": "practice",
+            "CIRCUIT_BREAKER_THRESHOLD": "5",
+            "CIRCUIT_BREAKER_TIMEOUT": "60",
+            "CIRCUIT_BREAKER_BACKOFF_MULTIPLIER": "100",
+            "DATABASE_URL": "postgresql://test:test@localhost/test_db",
+        },
+    )
 
     env_patch.start()
 
     try:
         # Patch before importing server
-        oanda_patcher = patch('oandapyV20.API')
+        oanda_patcher = patch("oandapyV20.API")
         mock_api_class = oanda_patcher.start()
 
         # Create mock instances
@@ -552,19 +504,29 @@ def app_fixture_with_mocks():
 
         # Now import server
         import importlib
-        server = importlib.import_module('oanda_mcp.server')
+
+        server = importlib.import_module("oanda_mcp.server")
 
         # Patch circuit breaker — synchronous: call() just delegates to func()
         def mock_call(func, *args, **kwargs):
             return func(*args, **kwargs)
 
         server.circuit_breaker.call = MagicMock(side_effect=mock_call)
-        server.circuit_breaker.get_status = MagicMock(return_value={
-            "state": "CLOSED", "failures": 0, "total_failures": 0,
-            "total_calls": 0, "total_success": 0, "cooldown_remaining_s": 0,
-            "last_failure_at": None, "uptime_s": 0,
-            "threshold": 5, "cooldown_s": 60, "recent_events": [],
-        })
+        server.circuit_breaker.get_status = MagicMock(
+            return_value={
+                "state": "CLOSED",
+                "failures": 0,
+                "total_failures": 0,
+                "total_calls": 0,
+                "total_success": 0,
+                "cooldown_remaining_s": 0,
+                "last_failure_at": None,
+                "uptime_s": 0,
+                "threshold": 5,
+                "cooldown_s": 60,
+                "recent_events": [],
+            }
+        )
 
         # Setup mock db_pool for database endpoints
         mock_db_pool = MagicMock()
@@ -579,10 +541,10 @@ def app_fixture_with_mocks():
         server.db_pool = mock_db_pool
 
         result = {
-            'app': server.app,
-            'mock_oanda_client': mock_oanda_client,
-            'mock_circuit_breaker': server.circuit_breaker,
-            'mock_pool': mock_db_pool,
+            "app": server.app,
+            "mock_oanda_client": mock_oanda_client,
+            "mock_circuit_breaker": server.circuit_breaker,
+            "mock_pool": mock_db_pool,
         }
 
         yield result
@@ -591,5 +553,5 @@ def app_fixture_with_mocks():
         oanda_patcher.stop()
         env_patch.stop()
         # Clean modules after test
-        if 'oanda_mcp.server' in sys.modules:
-            del sys.modules['oanda_mcp.server']
+        if "oanda_mcp.server" in sys.modules:
+            del sys.modules["oanda_mcp.server"]

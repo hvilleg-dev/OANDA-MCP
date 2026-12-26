@@ -1,683 +1,132 @@
-# Getting Started with OANDA MCP Server
+# Getting Started
 
-**Time estimate:** 15 minutes ⏱️
+From zero to a running server connected to Claude, on an OANDA **practice** account.
 
-This guide walks you through setting up and using OANDA MCP Server step by step.
+## 1. Prerequisites
 
----
+- Python 3.11 or newer, **or** Docker with Docker Compose
+- An OANDA account. A free demo (practice) account is enough: <https://www.oanda.com>
+- Node.js (only to connect Claude Desktop through `mcp-remote`)
 
-## Step 1: Prerequisites ✅
+## 2. OANDA credentials
 
-Check that you have installed:
+1. Sign in to OANDA and open **My Account → Manage API Access**.
+2. Generate a personal access token. That is your `OANDA_API_KEY`.
+3. Copy your account ID (format `{siteID}-{divisionID}-{userID}-{accountNumber}`). That is your `OANDA_ACCOUNT_ID`.
 
-```bash
-# Docker + Docker Compose (recommended)
-docker --version        # Should be 20+
-docker-compose --version # Should be 2+
+Keep both private. They are only read from your `.env` file.
 
-# OR Python 3.11+
-python --version        # Should be 3.11+
-```
-
-**macOS:**
-```bash
-brew install docker
-```
-
-**Windows:**
-Download [Docker Desktop for Windows](https://www.docker.com/products/docker-desktop)
-
-**Linux:**
-```bash
-sudo apt-get install docker.io docker-compose-plugin
-```
-
----
-
-## Step 2: Get OANDA Credentials 🔑
-
-### Option A: Create Free Demo Account (Recommended for Testing)
-
-1. Visit [oanda.com](https://www.oanda.com)
-2. Click **"Open Account"** → **"Practice Account"**
-3. Complete registration (email, name, country)
-4. You'll get instant access to a demo account with $50,000 play money
-
-### Option B: Existing OANDA Account
-
-Skip to Step 3.
-
-### Get API Credentials
-
-1. Log in to [OANDA MyAccounts](https://www.oanda.com/account/login)
-2. Navigate to **"Account Settings"** → **"API Access"**
-3. Click **"Enable API Access"** if not already enabled
-4. Generate API Key:
-   - Click **"Generate New API Key"**
-   - Save the key somewhere safe (you won't see it again!)
-5. Find your Account ID:
-   - In MyAccounts, look for **"Account Number"** (format: `001-011-5838423-001`)
-
-**Example:**
-```
-API Key:      1234567890abcdef1234567890abcdef-1234567890abcdef1234567890abcdef
-Account ID:   001-011-5838423-001
-Environment:  practice  (for demo account)
-```
-
----
-
-## ⚠️ Important: Choose Your Setup Type
-
-Before proceeding, choose ONE of these options:
-
-### 🚀 **OPTION 1: Quick Start (No Database)**
-**Perfect for:** Testing locally, development, quick experiments
-
-**Requirements:**
-- Python 3.11+
-- OANDA API credentials
-- ❌ PostgreSQL NOT required
-
-**What you get:**
-- Server running immediately
-- Full trading functionality
-- No audit trail (orders/errors not stored)
-- Fastest setup (2 minutes)
-
-**When to use this:**
-- First time trying the tool
-- Learning how it works
-- Testing trades
-- Development environment
-
----
-
-### 🏢 **OPTION 2: Full Setup (With Database)**
-**Perfect for:** Production use, audit trail required, tracking all orders
-
-**Requirements:**
-- Python 3.11+ OR Docker
-- OANDA API credentials
-- PostgreSQL database (local or Docker)
-
-**What you get:**
-- Server running with full functionality
-- Audit trail stored in database:
-  - All HTTP requests logged
-  - All orders tracked
-  - All errors recorded
-  - Full history for compliance
-- Professional setup
-
-**When to use this:**
-- Production environments
-- Compliance requirements
-- Need historical records
-- Real money trading
-
----
-
-## What Gets Stored in the Database?
-
-If you choose Option 2, the database stores ONLY audit information:
-
-| Table | Contains |
-|-------|----------|
-| `request_log` | Every HTTP request to the server (method, path, status, duration) |
-| `order_log` | Every order created (type, instrument, units, status, OANDA response) |
-| `trade_log` | Every trade action like close (trade ID, profit/loss, details) |
-| `error_log` | Every error that occurs (error code, message, stack trace) |
-| `audit_log` | Sensitive operations audit trail |
-
-**Important:** The database is OPTIONAL. The server works perfectly fine without it.
-
----
-
-## Step 3: Clone Repository 📦
+## 3. Get the code
 
 ```bash
-# Clone the repo
-git clone https://github.com/yourusername/oanda-mcp.git
-cd oanda-mcp
-
-# Verify files exist
-ls -la  # Should see: README.md, docker-compose.yml, server.py, .env.example
+git clone https://github.com/hvilleg-dev/OANDA-MCP.git
+cd OANDA-MCP
 ```
 
----
-
-## Step 4: Configure Environment 🔧
-
-### Create `.env` file
+## 4. Configure `.env`
 
 ```bash
-# Copy template
 cp .env.example .env
-
-# Edit .env with your credentials
-# Use your favorite editor (nano, vim, VS Code, etc.)
 ```
 
-### Fill in `.env` - Required Fields
-
-These are ALWAYS required:
+Edit `.env`:
 
 ```bash
-# Your OANDA credentials (from Step 2)
-OANDA_API_KEY=1234567890abcdef1234567890abcdef-1234567890abcdef1234567890abcdef
-OANDA_ACCOUNT_ID=001-011-5838423-001
-
-# Environment: 'practice' (demo money) or 'live' (real money)
-# The URLs are automatically set based on this:
-#  - practice → https://api-fxpractice.oanda.com
-#  - live     → https://api-fxtrade.oanda.com
+OANDA_API_KEY=<your OANDA token>
+OANDA_ACCOUNT_ID=<your account ID>
 OANDA_ENVIRONMENT=practice
+
+# Key that every client of this server must send. Generate one with:
+#   python -c "import secrets; print(secrets.token_urlsafe(32))"
+OANDA_MCP_API_KEY=<generated key>
 ```
 
-### Fill in `.env` - Database (Choose Based on Your Option)
+`OANDA_MCP_API_KEY` is optional only when you run on your own machine (`HOST=127.0.0.1`) with a practice account. It is required for Docker, for any network address and for live trading. Every variable is described in [`.env.example`](../.env.example).
 
-**If you chose OPTION 1 (Quick Start - No Database):**
+## 5. Start the server
+
+**Python**
+
 ```bash
-# Leave empty - server will work without database
-DATABASE_URL=
-```
-
-**If you chose OPTION 2 (Full Setup - With Database):**
-
-If using **Docker Compose:**
-```bash
-DATABASE_URL=postgresql://oanda:oanda@db:5432/oanda_mcp
-```
-
-If using **Local PostgreSQL:**
-```bash
-# Replace with your actual PostgreSQL credentials
-DATABASE_URL=postgresql://username:password@localhost:5432/oanda_mcp
-```
-
-✅ **Never commit `.env` to Git!** It's already in `.gitignore`.
-
----
-
-## Step 5: Start Server 🚀
-
-**Choose the startup method that matches your setup:**
-
-### If You Chose OPTION 1 (Quick Start - No Database)
-
-#### Method 1A: Python (Recommended)
-
-**Linux/macOS:**
-```bash
-# Create virtual environment
 python -m venv venv
-source venv/bin/activate
-
-# Install dependencies
+source venv/bin/activate          # Windows: venv\Scripts\activate
 pip install -r requirements.txt
-
-# Run server
-python server.py
+python -m oanda_mcp               # or: python server.py
 ```
 
-**Windows (PowerShell):**
-```powershell
-# Create virtual environment
-python -m venv venv
-.\venv\Scripts\Activate.ps1
+**Docker Compose** (server + PostgreSQL audit log). Also set `POSTGRES_PASSWORD` in `.env`, then:
 
-# Install dependencies
-pip install -r requirements.txt
-
-# Run server
-python server.py
-```
-
-You should see:
-```
-INFO:     Started server process [XXXX]
-INFO:     Uvicorn running on http://0.0.0.0:8000
-```
-
-✅ Server is ready! Access it at **http://localhost:8000**
-
-#### Method 1B: Docker (if you prefer)
-
-**Build image:**
 ```bash
-docker build -t oanda-mcp .
+docker compose up -d
 ```
 
-**Run container:**
-```bash
-docker run -p 8000:8000 \
-  -e OANDA_API_KEY="your_key_here" \
-  -e OANDA_ACCOUNT_ID="your_account_id" \
-  -e OANDA_ENVIRONMENT="practice" \
-  oanda-mcp
-```
+The server is published on `127.0.0.1:8000` only. The database has no published port.
 
-**Or use docker-compose (simpler):**
-```bash
-# Edit .env first with your credentials
-docker-compose up
-```
-
----
-
-### If You Chose OPTION 2 (Full Setup - With Database)
-
-#### Method 2A: Docker Compose (Recommended)
-```bash
-# Start all services (server + database + all dependencies)
-docker-compose up -d
-
-# Verify services are running
-docker ps
-# Should show: oanda_mcp_db and oanda_mcp_server
-
-# Check server logs
-docker-compose logs -f oanda_mcp_server
-# Wait for: "INFO:     Uvicorn running on http://0.0.0.0:8000"
-
-# Check database initialization
-docker-compose logs oanda_mcp_db
-```
-
-#### Method 2B: Python + Local PostgreSQL
-```bash
-# FIRST: Ensure PostgreSQL is running locally
-# macOS: brew services start postgresql
-# Linux: sudo systemctl start postgresql
-# Windows: Start PostgreSQL service
-
-# THEN: Setup Python environment
-python -m venv venv
-source venv/bin/activate  # On Windows: venv\Scripts\activate
-
-# Install dependencies
-pip install -r requirements.txt
-
-# Run server (it will initialize the database on startup)
-python server.py
-
-# You should see:
-# INFO:     Uvicorn running on http://0.0.0.0:8000
-# Database initialized (with audit tables created)
-```
-
----
-
-## Step 6: Verify Server is Running ✔️
-
-### Test 1: Health Check
+## 6. Check that it works
 
 ```bash
 curl http://localhost:8000/health
-
-# Should return:
-# {
-#   "status": "healthy",
-#   "oanda_connection": "ok",
-#   "environment": "practice",
-#   "balance": "50000.00"
-# }
+curl -H "Authorization: Bearer $OANDA_MCP_API_KEY" http://localhost:8000/account/summary
 ```
 
-### Test 2: Open Dashboard
+`/health` answers without a key and shows the environment, the circuit breaker and the active risk limits. Everything else needs the key once one is set.
 
-**Important:** Use HTTP URL, not file path!
+Open the dashboard at <http://localhost:8000/dashboard> (it asks for the key) and the API docs at <http://localhost:8000/docs>.
 
-Visit: [http://localhost:8000/dashboard](http://localhost:8000/dashboard)
+## 7. Connect Claude Desktop
 
-You should see:
-- Account balance, margin, P&L in real-time
-- Tabs for Trades, Orders, Recent Activity
-- Charts and live updates
+Claude Desktop starts MCP servers as local commands, so it reaches this HTTP server through [`mcp-remote`](https://www.npmjs.com/package/mcp-remote). Edit `claude_desktop_config.json`:
 
-❌ **Don't use:** `file:///path/to/dashboard.html` (won't connect to server)  
-✅ **Use:** `http://localhost:8000/dashboard` (connects to live server)
-
-#### ⚠️ Dashboard Without Database
-
-When using **Quick Start (no database)**, some dashboard tabs will show "Database unavailable":
-- ❌ Requests Log — requires database
-- ❌ Orders Log — requires database
-- ❌ Trade Log — requires database
-- ❌ Error Log — requires database
-
-But these tabs work fine:
-- ✅ Overview — account summary
-- ✅ Trades — live open trades
-- ✅ Orders — live pending orders
-- ✅ Positions — live positions
-
-**To enable ALL dashboard features**, use Docker Compose instead:
-```bash
-docker-compose up
-```
-
-### Test 3: Open API Documentation
-
-Visit: [http://localhost:8000/docs](http://localhost:8000/docs)
-
-You should see:
-- Blue "Execute" buttons next to each endpoint
-- Account, Orders, Trades, Positions, etc. sections
-- Try it out! Click **GET /account** → **"Try it out"** → **"Execute"**
-
----
-
-## Step 7: Make Your First API Call 🎯
-
-### Using cURL
-
-```bash
-# Get account summary
-curl http://localhost:8000/account/summary
-
-# Get current price
-curl "http://localhost:8000/price/EUR_USD"
-
-# List all open trades
-curl http://localhost:8000/trades/open
-
-# Get last 10 transactions
-curl "http://localhost:8000/transactions?count=10"
-```
-
-### Using Python
-
-```python
-import httpx
-import asyncio
-
-async def main():
-    async with httpx.AsyncClient() as client:
-        # Get account
-        resp = await client.get("http://localhost:8000/account/summary")
-        account = resp.json()
-        print(f"Balance: {account['account']['balance']}")
-        
-        # Get price
-        resp = await client.get("http://localhost:8000/price/EUR_USD")
-        price = resp.json()
-        print(f"EUR/USD Bid: {price['prices'][0]['bids'][0]['price']}")
-
-asyncio.run(main())
-```
-
-### Using JavaScript/Node.js
-
-```javascript
-// Fetch account
-fetch('http://localhost:8000/account/summary')
-  .then(r => r.json())
-  .then(data => console.log('Balance:', data.account.balance))
-  .catch(err => console.error(err));
-```
-
----
-
-## Step 8: Configure Claude Desktop (MCP) 🤖
-
-### Edit Claude Desktop Config
-
-**macOS/Linux:**
-```bash
-nano ~/.claude/config.json
-```
-
-**Windows:**
-```
-C:\Users\YourUsername\AppData\Roaming\.claude\config.json
-```
-
-### Paste Configuration
+- macOS: `~/Library/Application Support/Claude/claude_desktop_config.json`
+- Windows: `%APPDATA%\Claude\claude_desktop_config.json`
 
 ```json
 {
   "mcpServers": {
     "oanda": {
-      "url": "http://localhost:8000/sse"
+      "command": "npx",
+      "args": ["-y", "mcp-remote", "http://localhost:8000/sse", "--header", "Authorization:${OANDA_AUTH}"],
+      "env": { "OANDA_AUTH": "Bearer <your OANDA_MCP_API_KEY>" }
     }
   }
 }
 ```
 
-### Restart Claude Desktop
-
-Close and reopen Claude Desktop completely (don't just refresh).
-
-### Verify MCP Connection
-
-In Claude, you should see OANDA tools in the context menu:
-- Look for a paperclip icon or "+" button
-- Search for "account", "order", "trade", etc.
-- Should show 7 tool categories
-
----
-
-## Step 9: Try Your First Claude Trade 🤝
-
-### In Claude Desktop
-
-**You:**
-> Get my current account balance and tell me the EUR/USD price
-
-**Claude** will:
-1. Call `account.summary` to get balance
-2. Call `pricing.get_price` with EUR_USD
-3. Return both pieces of information
-
-**Example conversation:**
-
-```
-You: "I want to trade EUR/USD. What's the current price?"
-
-Claude: *[Uses pricing tool]*
-The current EUR/USD price is:
-- Bid: 1.08950
-- Ask: 1.08955
-
-You: "Place a market order for 1000 units with SL at 1.0850 and TP at 1.0950"
-
-Claude: *[Uses order.place_market tool]*
-✅ Order placed successfully:
-- OrderID: 15234
-- Instrument: EUR_USD
-- Units: 1000
-- Entry: 1.08953 (ask price)
-- Stop Loss: 1.08500
-- Take Profit: 1.09500
-```
-
----
-
-## Step 10: Monitor Your Activity 📊
-
-### Dashboard
-
-Go to [http://localhost:8000/dashboard](http://localhost:8000/dashboard)
-
-Shows:
-- Account status (balance, margin, P&L)
-- Recent trades & orders
-- Error logs
-- Request activity
-
-### REST API Logs
-
-```bash
-# Get last 50 requests
-curl http://localhost:8000/db/requests?limit=50
-
-# Get only errors
-curl "http://localhost:8000/db/requests?only_errors=true"
-
-# Get recent orders
-curl http://localhost:8000/db/orders?limit=20
-
-# Get statistics
-curl http://localhost:8000/db/stats
-```
-
----
-
-## Common First-Time Issues 🐛
-
-### Issue: "Connection refused" when accessing localhost:8000
-
-**Solution:**
-```bash
-# Check if server is running
-curl http://localhost:8000/
-
-# If not, start it
-docker-compose up -d  # or python server.py locally
-```
-
-### Issue: 401 Unauthorized (Invalid API Key)
-
-**Solution:**
-1. Double-check your API key in `.env` (copy-paste carefully)
-2. Verify in OANDA account: Is API access enabled?
-3. Restart server: `docker-compose restart oanda-mcp-server`
-
-### Issue: "database connection failed"
-
-**Solution:**
-```bash
-# Ensure database is healthy
-docker-compose up db -d
-
-# Wait 10 seconds, then restart server
-docker-compose up oanda-mcp-server -d
-```
-
-### Issue: Claude Desktop doesn't show OANDA tools
-
-**Solution:**
-1. Verify config.json syntax is valid (use JSON validator)
-2. Restart Claude Desktop completely
-3. Check server is running: `curl http://localhost:8000/health`
-4. Try restarting server: `docker-compose restart`
-
----
-
-## Next Steps 🎓
-
-### 1. Learn the API
-
-Read: `MCP_TOOLS_REFERENCE.md` for all 37 tool actions
-
-### 2. Try Advanced Workflows
-
-```
-"Get all open EUR trades, calculate total P&L, 
-and close any trades with P&L > 500"
-```
-
-### 3. Build a Strategy
-
-```
-"Get 200 4-hour candles of EUR_USD, 
-calculate 20-period SMA, 
-and if current price > SMA, place a buy order for 1000 units"
-```
-
-### 4. Integrate with Your App
-
-Use the REST API in your Python/Node/Go application:
-```python
-import httpx
-
-async with httpx.AsyncClient() as client:
-    trades = await client.get("http://localhost:8000/trades/open")
-```
-
-### 5. Deploy to Production
-
-See `DEPLOYMENT.md` for cloud deployment (Railway, Render, AWS)
-
----
-
-## Additional Resources 📚
-
-| Resource | Link |
-|----------|------|
-| Full Documentation | `README.md` |
-| Tool Reference | `MCP_TOOLS_REFERENCE.md` |
-| Architecture | `ARCHITECTURE.md` |
-| Troubleshooting | `TROUBLESHOOTING.md` |
-| API Swagger | http://localhost:8000/docs |
-| Dashboard | http://localhost:8000/dashboard |
-
----
-
-## Support & Help 💬
-
-**Having issues?**
-
-1. Check logs: `docker-compose logs -f`
-2. Read troubleshooting guide: `TROUBLESHOOTING.md`
-3. Open an issue: [GitHub Issues](https://github.com/yourusername/oanda-mcp/issues)
-4. Ask community: [GitHub Discussions](https://github.com/yourusername/oanda-mcp/discussions)
-
----
-
-## Quick Commands Reference 🚀
-
-### Start Server
-
-**Python (Windows PowerShell):**
-```powershell
-cd D:\prueba\OANDA-MCP
-.\venv\Scripts\Activate.ps1
-python server.py
-```
-
-**Python (macOS/Linux):**
-```bash
-cd ~/oanda-mcp
-source venv/bin/activate
-python server.py
-```
-
-**Docker:**
-```bash
-docker-compose up
-```
-
-### Stop Server
-```bash
-# Press Ctrl+C in the terminal
-```
-
-### Access Services
-```
-Dashboard:    http://localhost:8000/dashboard
-Swagger Docs: http://localhost:8000/docs
-Health Check: http://localhost:8000/health
-```
-
----
-
-## Congratulations! 🎉
-
-You now have a production-grade OANDA trading server integrated with Claude AI.
-
-**What to do next:**
-- ✅ Explore the dashboard at http://localhost:8000/dashboard
-- ✅ Try a few API calls at http://localhost:8000/docs
-- ✅ Test in Claude Desktop with the MCP tools
-- ✅ Read the full documentation
-- ✅ Build something awesome!
-
-**Happy trading! 📈**
-
----
-
-*Questions? Feedback? Star the repo! ⭐*
-
+Restart Claude Desktop. The 7 tools (`account`, `instrument`, `pricing`, `order`, `trade`, `position`, `transaction`) appear in the tools menu. Try: *"What is my account balance and the EUR/USD price?"*
+
+Other MCP clients that support SSE can connect to `http://localhost:8000/sse` with the same `Authorization` header.
+
+## 8. Risk controls
+
+Every new order passes these checks on the server before it reaches OANDA:
+
+| Variable | Default | Effect |
+|----------|---------|--------|
+| `TRADING_ENABLED` | `true` | `false` blocks all new orders (kill switch) |
+| `ALLOW_LIVE_TRADING` | `false` | A live account is read-only until this is `true` |
+| `MAX_UNITS_PER_ORDER` | `100000` | Largest order size |
+| `ALLOWED_INSTRUMENTS` | all | Comma-separated allowlist |
+| `MAX_ORDERS_PER_MINUTE` | `10` | New orders per minute, all clients |
+
+Closing trades and positions and cancelling orders are never blocked, even while the circuit breaker is open. A refused order returns HTTP 403 with an `errorCode` that names the limit.
+
+## 9. Before using a live account
+
+1. Run the same strategy on practice first.
+2. Set `OANDA_MCP_API_KEY` (the server will not start in live mode without it).
+3. Lower `MAX_UNITS_PER_ORDER` and set `ALLOWED_INSTRUMENTS` to what you actually trade.
+4. Set `OANDA_ENVIRONMENT=live` and, only when you are ready, `ALLOW_LIVE_TRADING=true`.
+5. Keep the server on `127.0.0.1`, or put it behind HTTPS if it must be reachable from elsewhere.
+
+## Troubleshooting
+
+| Symptom | Cause and fix |
+|---------|---------------|
+| Server exits with "OANDA_MCP_API_KEY is required" | You are on a network address, in Docker or in live mode. Set the key in `.env`. |
+| HTTP 401 | The client did not send `Authorization: Bearer <key>`, or the key differs. |
+| HTTP 403 with `LIVE_TRADING_DISABLED` | Live account in read-only mode. See step 9. |
+| HTTP 403 with `MAX_UNITS_EXCEEDED` / `INSTRUMENT_NOT_ALLOWED` / `ORDER_RATE_EXCEEDED` | A risk limit refused the order. Adjust it in `.env` if that is intended. |
+| HTTP 503 `CIRCUIT_BREAKER_OPEN` | OANDA failed several times in a row. New calls pause for `CIRCUIT_BREAKER_TIMEOUT` seconds; closing positions still works. |
+| HTTP 504 `ORDER_STATUS_UNKNOWN` | OANDA did not answer in time. Check `GET /order/@<clientOrderID>` before sending the order again. |
+| Audit tabs in the dashboard show HTTP 503 | No database. Set `DATABASE_URL`, or use `docker compose up`. |
+| Claude Desktop does not show the tools | Check the JSON, restart Claude Desktop completely, and confirm `curl http://localhost:8000/health` works. |

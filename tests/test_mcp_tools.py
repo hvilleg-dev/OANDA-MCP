@@ -15,7 +15,8 @@ def app_with_mocks(app_fixture_with_mocks):
 @pytest.fixture
 def client(app_with_mocks):
     """FastAPI test client"""
-    return TestClient(app_with_mocks['app'])
+    return TestClient(app_with_mocks["app"])
+
 
 class TestMCPToolsEndpoints:
     """MCP tools endpoint tests"""
@@ -73,44 +74,37 @@ class TestMCPToolsEndpoints:
         if len(tools) > 0:
             for tool in tools:
                 # Should have description or similar field
-                assert any(key in tool for key in ["description", "doc", "help", "purpose"])
+                assert any(
+                    key in tool for key in ["description", "doc", "help", "purpose"]
+                )
 
     def test_mcp_call_tool_basic(self, client, app_with_mocks, sample_account_data):
         """Test POST /mcp/call executes tool"""
-        mock_client = app_with_mocks['mock_oanda_client']
+        mock_client = app_with_mocks["mock_oanda_client"]
 
         mock_client.request.return_value = sample_account_data
 
-        payload = {
-            "name": "get_account",
-            "arguments": {}
-        }
+        payload = {"name": "get_account", "arguments": {}}
 
         response = client.post("/mcp/call", json=payload)
         assert response.status_code in [200, 400]
 
-    def test_mcp_call_tool_with_arguments(self, client, app_with_mocks, sample_pending_orders):
+    def test_mcp_call_tool_with_arguments(
+        self, client, app_with_mocks, sample_pending_orders
+    ):
         """Test POST /mcp/call with arguments"""
-        mock_client = app_with_mocks['mock_oanda_client']
+        mock_client = app_with_mocks["mock_oanda_client"]
 
         mock_client.request.return_value = sample_pending_orders
 
-        payload = {
-            "name": "get_orders",
-            "arguments": {
-                "state": "PENDING"
-            }
-        }
+        payload = {"name": "get_orders", "arguments": {"state": "PENDING"}}
 
         response = client.post("/mcp/call", json=payload)
         assert response.status_code in [200, 400, 422]
 
     def test_mcp_call_tool_invalid_tool(self, client, app_with_mocks):
         """Test POST /mcp/call with invalid tool name"""
-        payload = {
-            "name": "invalid_tool_name",
-            "arguments": {}
-        }
+        payload = {"name": "invalid_tool_name", "arguments": {}}
 
         response = client.post("/mcp/call", json=payload)
         # MCP endpoints return 200 with error in response body
@@ -118,9 +112,7 @@ class TestMCPToolsEndpoints:
 
     def test_mcp_call_tool_missing_name(self, client):
         """Test POST /mcp/call without tool name"""
-        payload = {
-            "arguments": {}
-        }
+        payload = {"arguments": {}}
 
         response = client.post("/mcp/call", json=payload)
         assert response.status_code in [400, 422]
@@ -137,14 +129,11 @@ class TestMCPToolsEndpoints:
 
     def test_mcp_call_returns_json(self, client, app_with_mocks, sample_account_data):
         """Test POST /mcp/call returns JSON"""
-        mock_client = app_with_mocks['mock_oanda_client']
+        mock_client = app_with_mocks["mock_oanda_client"]
 
         mock_client.request.return_value = sample_account_data
 
-        payload = {
-            "name": "get_account",
-            "arguments": {}
-        }
+        payload = {"name": "get_account", "arguments": {}}
 
         response = client.post("/mcp/call", json=payload)
         if response.status_code == 200:
@@ -165,19 +154,14 @@ class TestMCPToolsEndpoints:
 
     def test_mcp_call_with_empty_arguments(self, client, app_with_mocks):
         """Test POST /mcp/call with empty arguments"""
-        payload = {
-            "name": "get_account",
-            "arguments": {}
-        }
+        payload = {"name": "get_account", "arguments": {}}
 
         response = client.post("/mcp/call", json=payload)
         assert response.status_code in [200, 400, 422]
 
     def test_mcp_tool_request_format_validation(self, client):
         """Test MCP call validates request format"""
-        payload = {
-            "name": "test_tool"
-        }
+        payload = {"name": "test_tool"}
 
         response = client.post("/mcp/call", json=payload)
         # Should either accept or reject based on schema

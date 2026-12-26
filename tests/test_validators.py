@@ -24,7 +24,7 @@ from oanda_mcp.validators import (
     validate_price_component,
     validate_time_in_force,
     VALID_GRANULARITIES,
-    VALID_PRICE_COMPONENTS
+    VALID_PRICE_COMPONENTS,
 )
 
 
@@ -101,10 +101,7 @@ class TestValidateCandleParams:
     def test_valid_with_times(self):
         """Valid: with from_time and to_time"""
         validate_candle_params(
-            "H1",
-            100,
-            from_time="2024-01-01T00:00:00Z",
-            to_time="2024-01-02T00:00:00Z"
+            "H1", 100, from_time="2024-01-01T00:00:00Z", to_time="2024-01-02T00:00:00Z"
         )
 
     def test_invalid_granularity_empty(self):
@@ -143,7 +140,9 @@ class TestValidateCandleParams:
     def test_invalid_from_time_format(self):
         """Invalid: from_time has bad format"""
         with pytest.raises(ValueError):
-            validate_candle_params("D", 100, from_time="2024-01-01", to_time="2024-01-02T00:00:00Z")
+            validate_candle_params(
+                "D", 100, from_time="2024-01-01", to_time="2024-01-02T00:00:00Z"
+            )
 
     def test_invalid_to_time_before_from_time(self):
         """Invalid: to_time is before from_time"""
@@ -152,7 +151,7 @@ class TestValidateCandleParams:
                 "H1",
                 100,
                 from_time="2024-01-02T00:00:00Z",
-                to_time="2024-01-01T00:00:00Z"
+                to_time="2024-01-01T00:00:00Z",
             )
         assert "before" in str(exc_info.value).lower()
 
@@ -163,7 +162,7 @@ class TestValidateCandleParams:
                 "H1",
                 100,
                 from_time="2024-01-01T00:00:00Z",
-                to_time="2024-01-01T00:00:00Z"
+                to_time="2024-01-01T00:00:00Z",
             )
 
 
@@ -198,7 +197,9 @@ class TestValidateInstrumentName:
         """Invalid: no underscore separator"""
         with pytest.raises(ValueError) as exc_info:
             validate_instrument_name("EURUSD")
-        assert "underscore" in str(exc_info.value).lower() or "BASE_QUOTE" in str(exc_info.value)
+        assert "underscore" in str(exc_info.value).lower() or "BASE_QUOTE" in str(
+            exc_info.value
+        )
 
     def test_invalid_multiple_underscores(self):
         """Invalid: multiple underscores"""

@@ -1,5 +1,7 @@
 # OANDA MCP Server — Referencia de Herramientas
-**Versión:** 4.0.0 | **Tools MCP:** 7 agrupadas (37 acciones) | **Servidor:** `http://localhost:8000`
+**Versión:** 5.0.0 | **Tools MCP:** 7 agrupadas (37 acciones) | **Servidor:** `http://localhost:8000`
+
+> **Acceso y límites (v5.0.0):** si el servidor tiene `OANDA_MCP_API_KEY`, todo cliente MCP debe enviar `Authorization: Bearer <clave>`. Las órdenes nuevas (`place_market`, `place_limit`, `place_stop`, `place_mit`) pasan por los controles de riesgo del servidor; si uno las rechaza, la herramienta devuelve `isError: true` con `status: 403` y un `errorCode` (`TRADING_DISABLED`, `LIVE_TRADING_DISABLED`, `MAX_UNITS_EXCEEDED`, `INSTRUMENT_NOT_ALLOWED` u `ORDER_RATE_EXCEEDED`). Cerrar trades o posiciones y cancelar órdenes nunca se bloquea. Desde esta versión, cualquier respuesta HTTP 4xx/5xx llega como error (`isError: true`).
 
 Las tools siguen la misma agrupación que la API oficial de OANDA. Cada tool recibe un parámetro `action` que selecciona la operación específica.
 

@@ -1,0 +1,23 @@
+[project]
+name = "oanda-mcp"
+dynamic = ["version"]
+description = "MCP server, REST API and dashboard for the OANDA v20 trading API"
+readme = "README.md"
+requires-python = ">=3.11"
+license = { text = "GPL-3.0-or-later" }
+
+[tool.black]
+target-version = ["py311"]
+
+[tool.mypy]
+python_version = "3.11"
+ignore_missing_imports = true
+plugins = ["pydantic.mypy"]
+files = ["oanda_mcp"]
+
+[tool.coverage.run]
+source = ["oanda_mcp"]
+branch = true
+
+[tool.coverage.report]
+skip_empty = true

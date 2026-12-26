@@ -19,9 +19,7 @@ class CircuitBreakerOpenError(Exception):
 
     def __init__(self, cooldown_remaining: float):
         self.cooldown_remaining = round(cooldown_remaining, 1)
-        super().__init__(
-            f"Circuit breaker OPEN — retry in {self.cooldown_remaining}s."
-        )
+        super().__init__(f"Circuit breaker OPEN — retry in {self.cooldown_remaining}s.")
 
 
 class CircuitBreaker:
@@ -163,13 +161,21 @@ class CircuitBreaker:
         """Must be called with self._lock held."""
         old = self._state
         self._state = new_state
-        self._events.append({
-            "ts": time.time(),
-            "from": old,
-            "to": new_state,
-            "failures": self._failures,
-        })
+        self._events.append(
+            {
+                "ts": time.time(),
+                "from": old,
+                "to": new_state,
+                "failures": self._failures,
+            }
+        )
         if len(self._events) > 20:
             self._events.pop(0)
         level = logging.WARNING if new_state == "OPEN" else logging.INFO
-        logger.log(level, "Circuit breaker: %s → %s (failures=%d)", old, new_state, self._failures)
+        logger.log(
+            level,
+            "Circuit breaker: %s → %s (failures=%d)",
+            old,
+            new_state,
+            self._failures,
+        )

@@ -8,13 +8,29 @@ Raises ValueError with actionable error messages including valid values.
 from datetime import datetime
 from typing import Optional, List
 
-
 # Valid granularities for candlestick data
 VALID_GRANULARITIES = {
-    "S5", "S10", "S15", "S30",
-    "M1", "M2", "M4", "M5", "M10", "M15", "M30",
-    "H1", "H2", "H3", "H4", "H6", "H8", "H12",
-    "D", "W", "M"
+    "S5",
+    "S10",
+    "S15",
+    "S30",
+    "M1",
+    "M2",
+    "M4",
+    "M5",
+    "M10",
+    "M15",
+    "M30",
+    "H1",
+    "H2",
+    "H3",
+    "H4",
+    "H6",
+    "H8",
+    "H12",
+    "D",
+    "W",
+    "M",
 }
 
 # Valid price components
@@ -22,9 +38,34 @@ VALID_PRICE_COMPONENTS = {"M", "B", "A", "BA", "MBA"}
 
 # Common valid instrument currency codes (3-letter ISO codes)
 VALID_CURRENCY_CODES = {
-    "AUD", "CAD", "CHE", "CHF", "CNH", "CNY", "CZK", "DKK", "EUR",
-    "GBP", "HKD", "HUF", "INR", "JPY", "MXN", "NOK", "NZD", "PLN",
-    "RON", "RUB", "SEK", "SGD", "THB", "TRY", "USD", "ZAR", "XAG", "XAU"
+    "AUD",
+    "CAD",
+    "CHE",
+    "CHF",
+    "CNH",
+    "CNY",
+    "CZK",
+    "DKK",
+    "EUR",
+    "GBP",
+    "HKD",
+    "HUF",
+    "INR",
+    "JPY",
+    "MXN",
+    "NOK",
+    "NZD",
+    "PLN",
+    "RON",
+    "RUB",
+    "SEK",
+    "SGD",
+    "THB",
+    "TRY",
+    "USD",
+    "ZAR",
+    "XAG",
+    "XAU",
 }
 
 
@@ -43,17 +84,21 @@ def validate_rfc3339_datetime(datetime_str: str) -> None:
 
     try:
         # Check for required components: T separator and timezone indicator
-        if 'T' not in datetime_str:
+        if "T" not in datetime_str:
             raise ValueError("Missing 'T' separator between date and time")
 
-        has_tz = datetime_str.endswith('Z') or '+' in datetime_str or datetime_str.count('-') > 2
+        has_tz = (
+            datetime_str.endswith("Z")
+            or "+" in datetime_str
+            or datetime_str.count("-") > 2
+        )
         if not has_tz:
             raise ValueError("Missing timezone indicator (Z or +/-HH:MM)")
 
         # Try parsing RFC3339 format
         # Python's fromisoformat() handles most RFC3339 formats
         # Replace 'Z' with '+00:00' for compatibility
-        normalized = datetime_str.replace('Z', '+00:00')
+        normalized = datetime_str.replace("Z", "+00:00")
         datetime.fromisoformat(normalized)
     except ValueError as e:
         # Re-raise ValueError as-is if it already has our message
@@ -69,7 +114,7 @@ def validate_candle_params(
     granularity: str,
     count: int,
     from_time: Optional[str] = None,
-    to_time: Optional[str] = None
+    to_time: Optional[str] = None,
 ) -> None:
     """
     Validate candlestick parameters.
@@ -89,17 +134,14 @@ def validate_candle_params(
     if granularity not in VALID_GRANULARITIES:
         valid_list = ", ".join(sorted(VALID_GRANULARITIES))
         raise ValueError(
-            f"Invalid granularity: '{granularity}'. "
-            f"Valid values: {valid_list}"
+            f"Invalid granularity: '{granularity}'. " f"Valid values: {valid_list}"
         )
 
     # Validate count
     if not isinstance(count, int):
         raise ValueError(f"count must be an integer, got {type(count).__name__}")
     if count < 1 or count > 5000:
-        raise ValueError(
-            f"count must be between 1 and 5000, got {count}"
-        )
+        raise ValueError(f"count must be between 1 and 5000, got {count}")
 
     # Validate datetime format if provided
     if from_time:
@@ -111,8 +153,8 @@ def validate_candle_params(
     # Validate from_time < to_time if both provided
     if from_time and to_time:
         try:
-            from_dt = datetime.fromisoformat(from_time.replace('Z', '+00:00'))
-            to_dt = datetime.fromisoformat(to_time.replace('Z', '+00:00'))
+            from_dt = datetime.fromisoformat(from_time.replace("Z", "+00:00"))
+            to_dt = datetime.fromisoformat(to_time.replace("Z", "+00:00"))
 
             # Ensure both are timezone-aware or both are naive
             if from_dt.tzinfo is None and to_dt.tzinfo is not None:
@@ -178,9 +220,7 @@ def validate_instrument_name(instrument: str) -> None:
 
 
 def validate_order_params(
-    instrument: str,
-    units: int,
-    price: Optional[float] = None
+    instrument: str, units: int, price: Optional[float] = None
 ) -> None:
     """
     Validate order parameters.
@@ -204,9 +244,7 @@ def validate_order_params(
         raise ValueError("units cannot be zero")
 
     if abs(units) > 10_000_000:
-        raise ValueError(
-            f"units out of range: {units}. Maximum allowed: 10,000,000"
-        )
+        raise ValueError(f"units out of range: {units}. Maximum allowed: 10,000,000")
 
     # Validate price if provided
     if price is not None:
@@ -233,8 +271,7 @@ def validate_trade_params(trade_id: str) -> None:
     if trade_id.startswith("@"):
         if len(trade_id) < 2:
             raise ValueError(
-                f"Invalid trade_id: '{trade_id}'. "
-                f"Client ID format should be @<id>"
+                f"Invalid trade_id: '{trade_id}'. " f"Client ID format should be @<id>"
             )
     elif "-" in trade_id:
         # Allow test format like "trade-123", "order-456", "transaction-789"
@@ -251,10 +288,7 @@ def validate_trade_params(trade_id: str) -> None:
             )
 
 
-def validate_price_range(
-    price: float,
-    min_val: float = 0
-) -> None:
+def validate_price_range(price: float, min_val: float = 0) -> None:
     """
     Validate price value.
 
@@ -266,19 +300,13 @@ def validate_price_range(
         ValueError: If price is invalid
     """
     if not isinstance(price, (int, float)):
-        raise ValueError(
-            f"price must be numeric, got {type(price).__name__}"
-        )
+        raise ValueError(f"price must be numeric, got {type(price).__name__}")
 
     if price < min_val:
-        raise ValueError(
-            f"price must be >= {min_val}, got {price}"
-        )
+        raise ValueError(f"price must be >= {min_val}, got {price}")
 
     if price > 999_999.99:
-        raise ValueError(
-            f"price out of range: {price}. Maximum: 999,999.99"
-        )
+        raise ValueError(f"price out of range: {price}. Maximum: 999,999.99")
 
 
 def validate_price_component(price_component: str) -> None:
@@ -320,6 +348,5 @@ def validate_time_in_force(time_in_force: str) -> None:
     if time_in_force not in valid_values:
         valid_list = ", ".join(sorted(valid_values))
         raise ValueError(
-            f"Invalid timeInForce: '{time_in_force}'. "
-            f"Valid values: {valid_list}"
+            f"Invalid timeInForce: '{time_in_force}'. " f"Valid values: {valid_list}"
         )

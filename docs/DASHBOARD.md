@@ -1,169 +1,38 @@
-# Dashboard Data Issue - Analysis
+# Dashboard
 
-## Problem
+The server includes a web dashboard at `http://localhost:8000/dashboard`. It is a single page (`oanda_mcp/static/dashboard.html`) that reads the same REST API as any other client.
 
-The dashboard at `http://localhost:8000/dashboard` shows incomplete data because it tries to load from **database-dependent endpoints** that require PostgreSQL:
+![Dashboard overview](images/dashboard-overview.png)
 
-### Endpoints that FAIL without Database ❌
-```
-/db/requests        - HTTP request log
-/db/orders          - Order audit log
-/db/trades          - Trade audit log
-/db/errors          - Error log
-/db/stats           - Database statistics
-```
+## Access
 
-**Result:** These tabs show error messages instead of live data.
+- If the server has `OANDA_MCP_API_KEY`, the dashboard asks for the key the first time it gets an HTTP 401. The key is kept only for the current browser tab (`sessionStorage`) and is sent as `Authorization: Bearer <key>`. The live price stream sends it as `?api_key=` because browsers cannot add headers to `EventSource`.
+- The page itself is public but holds no data, and it is served with a Content-Security-Policy that only allows calls back to the same server.
+- Every value that comes from OANDA or from the audit log is escaped before it is shown.
 
-### Endpoints that WORK without Database ✅
-```
-/health             - Server health (JSON)
-/account            - Account details (JSON)
-/account/summary    - Account summary (JSON)
-/trades/open        - Open trades (JSON, live from OANDA)
-/orders             - Pending orders (JSON, live from OANDA)
-/positions/open     - Open positions (JSON, live from OANDA)
-/pricing            - Real-time prices (JSON, live from OANDA)
-/metrics            - Performance stats (JSON, in-memory) ⭐
-```
+## Tabs and what they need
 
-**Result:** These are all JSON endpoints that work without a database.
+| Tab | Data source | Needs PostgreSQL |
+|-----|-------------|:----------------:|
+| Overview | `/account`, `/positions/open`, `/health`, `/db/stats`, `/db/orders`, `/db/errors` | Only the counters, latest orders and latest errors |
+| Trades → Open on OANDA | `/trades/open`, `/account` | No |
+| Trades → Closed (DB) | `/db/trades` | Yes |
+| Orders | `/db/orders` | Yes |
+| Errors | `/db/errors` | Yes |
+| Requests | `/db/requests` | Yes |
+| Account | `/account` | No |
+| Prices | `/pricing/stream` (SSE) | No |
 
-**Note on `/metrics`:**
-- ✅ Returns performance statistics in JSON format
-- ✅ No database required (keeps data in memory)
-- ❌ NOT a visual page (it's raw JSON in browser)
-- Use it for: Monitoring via scripts, DevOps tools, or curl
+Without a database (`DATABASE_URL` empty) the live tabs work and the audit tabs show "HTTP 503". Start the bundled PostgreSQL with `docker compose up` to fill them.
 
----
+## Screenshots
 
-## Root Cause
+The images in `docs/images/` are generated with simulated data, never with a real account:
 
-The dashboard was designed with full audit logging in mind:
-
-**Architecture:**
-```
-Dashboard
-├── Live Data (from OANDA API) ✅
-│   ├── Account
-│   ├── Trades
-│   ├── Orders
-│   └── Positions
-│
-└── Audit Data (from PostgreSQL) ❌
-    ├── Request Logs
-    ├── Order Logs
-    ├── Trade Logs
-    └── Error Logs
-```
-
-**Issue:** When `DATABASE_URL` is empty (Quick Start mode), audit features fail silently.
-
----
-
-## Why MCP Operations Don't Show in Logs
-
-When you make MCP calls like:
 ```bash
-curl http://localhost:8000/mcp/call -d '{"name":"account","arguments":{"action":"summary"}}'
+pip install playwright
+playwright install chromium
+python scripts/capture_dashboard.py
 ```
 
-**Without Database:**
-- ✅ The operation executes correctly
-- ✅ Returns data from OANDA
-- ❌ NOT logged to database
-- ❌ Dashboard audit tabs show "Database unavailable"
-
-**With Database:**
-- ✅ The operation executes correctly
-- ✅ Returns data from OANDA
-- ✅ Logged to PostgreSQL
-- ✅ Dashboard audit tabs show the request
-
----
-
-## Solutions
-
-### Option 1: Use Dashboard Without Audit Logs (Current)
-✅ Works fine for live trading data (Trades, Orders, Positions, Prices)
-❌ No audit trail available (request logs, error logs)
-
-**Access:**
-- `http://localhost:8000/dashboard` 
-- Focus on: Trades, Orders, Positions tabs
-- Ignore: Requests, Orders Log, Trade Log tabs
-
-### Option 2: Add PostgreSQL Database (Full Features)
-
-**Method A: Docker Compose (Easiest)**
-```bash
-docker-compose up
-```
-This automatically:
-- Starts PostgreSQL
-- Starts the server with `DATABASE_URL` configured
-- Enables all dashboard features
-
-**Method B: Local PostgreSQL**
-```bash
-# 1. Install PostgreSQL locally
-
-# 2. Create database
-psql -U postgres -c "CREATE DATABASE oanda_mcp;"
-
-# 3. Update .env
-DATABASE_URL=postgresql://postgres:password@localhost:5432/oanda_mcp
-
-# 4. Start server
-python server.py
-```
-
----
-
-## Current Status
-
-**Quick Start Mode (no database):**
-- ✅ API works (all OANDA endpoints)
-- ✅ MCP tools work (Claude Desktop)
-- ✅ Dashboard works partially (live data only)
-- ❌ Audit logs unavailable
-
-**To Enable Full Dashboard Features:**
-- Use `docker-compose up` instead
-- Or setup local PostgreSQL and configure `DATABASE_URL`
-
----
-
-## Recommendation
-
-For the GETTING_STARTED guide, add a NOTE:
-
-```markdown
-### ⚠️ Dashboard Note
-
-**Without Database:**
-- Live data works: Trades, Orders, Positions, Prices ✅
-- Audit logs unavailable: Request logs, error history ❌
-
-**To enable full dashboard:**
-Use Docker Compose instead:
-```bash
-docker-compose up
-```
-```
-
----
-
-## Potential Improvement
-
-**For future versions:** The dashboard could integrate `/metrics` visualization to show:
-- Request count by endpoint
-- Average latency per endpoint
-- Error rates
-- Performance trends
-
-This would provide real-time performance monitoring **without requiring a database**, making it valuable for development and testing.
-
----
-
-Generated: 2026-11-04
+`scripts/dashboard_demo.py` alone serves the dashboard with fake data at `http://127.0.0.1:8765/dashboard`.

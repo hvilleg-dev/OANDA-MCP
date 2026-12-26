@@ -232,7 +232,7 @@ class TestOptimizedConnectionPool:
             dsn="postgresql://user:pass@localhost/db",
             min_size=10,
             max_size=30,
-            max_queries=100000
+            max_queries=100000,
         )
 
         assert pool.min_size == 10
@@ -245,7 +245,7 @@ class TestOptimizedConnectionPool:
         pool = OptimizedConnectionPool(
             dsn="postgresql://user:pass@localhost/db",
             cache_enabled=True,
-            cache_ttl_seconds=900
+            cache_ttl_seconds=900,
         )
 
         assert pool.cache is not None
@@ -254,8 +254,7 @@ class TestOptimizedConnectionPool:
     def test_pool_cache_disabled(self):
         """Test cache is disabled when configured"""
         pool = OptimizedConnectionPool(
-            dsn="postgresql://user:pass@localhost/db",
-            cache_enabled=False
+            dsn="postgresql://user:pass@localhost/db", cache_enabled=False
         )
 
         assert pool.cache is None
@@ -263,17 +262,17 @@ class TestOptimizedConnectionPool:
     @pytest.mark.asyncio
     async def test_pool_initialize_creates_pool(self):
         """Test pool initialization creates asyncpg pool"""
-        with patch('oanda_mcp.db_optimizer.asyncpg.create_pool') as mock_create:
+        with patch("oanda_mcp.db_optimizer.asyncpg.create_pool") as mock_create:
             mock_pool = AsyncMock()
+
             # Make create_pool awaitable
             async def async_create_pool(*args, **kwargs):
                 return mock_pool
+
             mock_create.side_effect = async_create_pool
 
             pool = OptimizedConnectionPool(
-                dsn="postgresql://test:test@localhost/test",
-                min_size=5,
-                max_size=15
+                dsn="postgresql://test:test@localhost/test", min_size=5, max_size=15
             )
             await pool.initialize()
 
@@ -302,10 +301,7 @@ class TestOptimizedConnectionPool:
         mock_asyncpg_pool.acquire = AsyncMock(return_value=mock_conn)
         mock_asyncpg_pool.release = AsyncMock()
 
-        pool = OptimizedConnectionPool(
-            dsn="test",
-            cache_enabled=True
-        )
+        pool = OptimizedConnectionPool(dsn="test", cache_enabled=True)
         pool.pool = mock_asyncpg_pool
 
         # Add to cache
@@ -327,10 +323,7 @@ class TestOptimizedConnectionPool:
         mock_asyncpg_pool.release = AsyncMock()
         mock_conn.fetch = AsyncMock(return_value=[{"id": 1}, {"id": 2}])
 
-        pool = OptimizedConnectionPool(
-            dsn="test",
-            cache_enabled=True
-        )
+        pool = OptimizedConnectionPool(dsn="test", cache_enabled=True)
         pool.pool = mock_asyncpg_pool
 
         # First fetch
@@ -350,10 +343,7 @@ class TestOptimizedConnectionPool:
         mock_asyncpg_pool.release = AsyncMock()
         mock_conn.fetchval = AsyncMock(return_value=42)
 
-        pool = OptimizedConnectionPool(
-            dsn="test",
-            cache_enabled=True
-        )
+        pool = OptimizedConnectionPool(dsn="test", cache_enabled=True)
         pool.pool = mock_asyncpg_pool
 
         # First query
@@ -373,10 +363,7 @@ class TestOptimizedConnectionPool:
         mock_asyncpg_pool._holders.__len__ = MagicMock(return_value=3)
         mock_asyncpg_pool._queue.qsize = MagicMock(return_value=2)
 
-        pool = OptimizedConnectionPool(
-            dsn="test",
-            enable_monitoring=True
-        )
+        pool = OptimizedConnectionPool(dsn="test", enable_monitoring=True)
         pool.pool = mock_asyncpg_pool
         pool.monitor = PoolMonitor(mock_asyncpg_pool)
 
@@ -399,10 +386,7 @@ class TestOptimizedConnectionPool:
     @pytest.mark.asyncio
     async def test_pool_invalidate_cache(self):
         """Test manual cache invalidation"""
-        pool = OptimizedConnectionPool(
-            dsn="test",
-            cache_enabled=True
-        )
+        pool = OptimizedConnectionPool(dsn="test", cache_enabled=True)
 
         # Add entries
         await pool.cache.set("SELECT * FROM logs", [{"id": 1}])
@@ -429,10 +413,9 @@ class TestConnectionPoolIntegration:
         pool.pool = mock_asyncpg_pool
 
         # Concurrent fetches
-        results = await asyncio.gather(*[
-            pool.fetch("SELECT * FROM logs WHERE id = $1", i)
-            for i in range(10)
-        ])
+        results = await asyncio.gather(
+            *[pool.fetch("SELECT * FROM logs WHERE id = $1", i) for i in range(10)]
+        )
 
         assert len(results) == 10
 
@@ -449,10 +432,7 @@ class TestConnectionPoolIntegration:
         mock_asyncpg_pool._holders.__len__ = MagicMock(return_value=3)
         mock_asyncpg_pool._queue.qsize = MagicMock(return_value=2)
 
-        pool = OptimizedConnectionPool(
-            dsn="test",
-            enable_monitoring=True
-        )
+        pool = OptimizedConnectionPool(dsn="test", enable_monitoring=True)
         pool.pool = mock_asyncpg_pool
         pool.monitor = PoolMonitor(mock_asyncpg_pool)
 
@@ -517,7 +497,7 @@ class TestDatabaseOptimizationEndToEnd:
             max_size=50,
             max_queries=100000,
             cache_enabled=True,
-            enable_monitoring=True
+            enable_monitoring=True,
         )
 
         assert pool.min_size == 10
@@ -542,18 +522,21 @@ class TestDatabaseOptimizationEndToEnd:
 
 
 # Parametrized tests for different scenarios
-@pytest.mark.parametrize("min_size,max_size", [
-    (5, 10),
-    (10, 20),
-    (20, 50),
-])
+@pytest.mark.parametrize(
+    "min_size,max_size",
+    [
+        (5, 10),
+        (10, 20),
+        (20, 50),
+    ],
+)
 @pytest.mark.asyncio
 async def test_pool_sizes_configuration(min_size, max_size):
     """Test pool with different min/max configurations"""
     pool = OptimizedConnectionPool(
         dsn="postgresql://test:test@localhost/test",
         min_size=min_size,
-        max_size=max_size
+        max_size=max_size,
     )
 
     assert pool.min_size == min_size

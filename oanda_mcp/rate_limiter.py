@@ -63,7 +63,7 @@ class TokenBucketLimiter:
 
         for client_id, endpoints in self.client_state.items():
             for endpoint, state in endpoints.items():
-                if now - state.get('last_update', now) > self.CLIENT_TTL:
+                if now - state.get("last_update", now) > self.CLIENT_TTL:
                     expired.append((client_id, endpoint))
 
         for client_id, endpoint in expired:
@@ -74,7 +74,9 @@ class TokenBucketLimiter:
             except KeyError:
                 pass
 
-    def is_allowed(self, client_id: str, endpoint: Optional[str] = None) -> Tuple[bool, Dict[str, Any]]:
+    def is_allowed(
+        self, client_id: str, endpoint: Optional[str] = None
+    ) -> Tuple[bool, Dict[str, Any]]:
         """
         Check if a request is allowed for the given client+endpoint
 
@@ -95,39 +97,41 @@ class TokenBucketLimiter:
 
             if endpoint not in self.client_state[client_id]:
                 self.client_state[client_id][endpoint] = {
-                    'tokens': float(self.burst_size),
-                    'last_update': now
+                    "tokens": float(self.burst_size),
+                    "last_update": now,
                 }
 
             state = self.client_state[client_id][endpoint]
 
             # Refill tokens based on time elapsed
-            time_passed = now - state['last_update']
+            time_passed = now - state["last_update"]
             tokens_to_add = time_passed * self.tokens_per_second
-            state['tokens'] = min(self.burst_size, state['tokens'] + tokens_to_add)
-            state['last_update'] = now
+            state["tokens"] = min(self.burst_size, state["tokens"] + tokens_to_add)
+            state["last_update"] = now
 
             # Calculate when tokens will reset
             reset_time = int(now + (self.burst_size / self.tokens_per_second))
 
             headers = {
-                'X-RateLimit-Limit': str(self.rate_per_minute),
-                'X-RateLimit-Remaining': str(int(state['tokens'])),
-                'X-RateLimit-Reset': str(reset_time)
+                "X-RateLimit-Limit": str(self.rate_per_minute),
+                "X-RateLimit-Remaining": str(int(state["tokens"])),
+                "X-RateLimit-Reset": str(reset_time),
             }
 
             # Check if request is allowed
-            if state['tokens'] >= 1:
-                state['tokens'] -= 1
+            if state["tokens"] >= 1:
+                state["tokens"] -= 1
                 return (True, headers)
             else:
                 # Calculate retry_after
-                tokens_needed = 1 - state['tokens']
+                tokens_needed = 1 - state["tokens"]
                 retry_after = int(tokens_needed / self.tokens_per_second) + 1
-                headers['Retry-After'] = str(retry_after)
+                headers["Retry-After"] = str(retry_after)
                 return (False, headers)
 
-    def get_headers(self, client_id: str, endpoint: Optional[str] = None) -> Dict[str, str]:
+    def get_headers(
+        self, client_id: str, endpoint: Optional[str] = None
+    ) -> Dict[str, str]:
         """
         Get current rate limit headers for a client+endpoint without consuming tokens
 
@@ -142,24 +146,29 @@ class TokenBucketLimiter:
         now = time.time()
 
         with self._lock:
-            if client_id not in self.client_state or endpoint not in self.client_state[client_id]:
+            if (
+                client_id not in self.client_state
+                or endpoint not in self.client_state[client_id]
+            ):
                 return {
-                    'X-RateLimit-Limit': str(self.rate_per_minute),
-                    'X-RateLimit-Remaining': str(self.rate_per_minute),
-                    'X-RateLimit-Reset': str(int(now + 60))
+                    "X-RateLimit-Limit": str(self.rate_per_minute),
+                    "X-RateLimit-Remaining": str(self.rate_per_minute),
+                    "X-RateLimit-Reset": str(int(now + 60)),
                 }
 
             state = self.client_state[client_id][endpoint]
 
             # Calculate current tokens
-            time_passed = now - state['last_update']
-            tokens = min(self.burst_size, state['tokens'] + time_passed * self.tokens_per_second)
+            time_passed = now - state["last_update"]
+            tokens = min(
+                self.burst_size, state["tokens"] + time_passed * self.tokens_per_second
+            )
             reset_time = int(now + (self.burst_size / self.tokens_per_second))
 
             return {
-                'X-RateLimit-Limit': str(self.rate_per_minute),
-                'X-RateLimit-Remaining': str(int(tokens)),
-                'X-RateLimit-Reset': str(reset_time)
+                "X-RateLimit-Limit": str(self.rate_per_minute),
+                "X-RateLimit-Remaining": str(int(tokens)),
+                "X-RateLimit-Reset": str(reset_time),
             }
 
     def reset(self, client_id: str, endpoint: Optional[str] = None) -> None:
@@ -185,7 +194,9 @@ _rate_limiters: Dict[str, TokenBucketLimiter] = {}
 _limiter_lock = threading.Lock()
 
 
-def get_rate_limiter(rate_per_minute: int, burst_size: Optional[int] = None) -> TokenBucketLimiter:
+def get_rate_limiter(
+    rate_per_minute: int, burst_size: Optional[int] = None
+) -> TokenBucketLimiter:
     """Get or create a rate limiter with specified parameters"""
     burst_size = burst_size or rate_per_minute
     key = f"{rate_per_minute}:{burst_size}"
@@ -222,12 +233,12 @@ def rate_limit(rate_per_minute: int, burst_size: Optional[int] = None):
 
         # Get function signature
         sig = inspect.signature(func)
-        has_request_param = 'request' in sig.parameters
+        has_request_param = "request" in sig.parameters
 
         @wraps(func)
         async def async_wrapper(*args, **kwargs) -> Any:
             # Extract request from kwargs
-            request = kwargs.get('request') or current_request.get()
+            request = kwargs.get("request") or current_request.get()
 
             if request is not None:
                 client_ip = request.client.host if request.client else "unknown"
@@ -241,14 +252,15 @@ def rate_limit(rate_per_minute: int, burst_size: Optional[int] = None):
 
             if not allowed:
                 from fastapi.responses import JSONResponse
-                retry_after = int(headers.get('Retry-After', '1'))
+
+                retry_after = int(headers.get("Retry-After", "1"))
                 response = JSONResponse(
                     status_code=429,
                     content={
-                        'errorCode': 'RATE_LIMIT_EXCEEDED',
-                        'errorMessage': f'Rate limit exceeded. Retry after {retry_after} seconds',
-                        'retryAfter': retry_after
-                    }
+                        "errorCode": "RATE_LIMIT_EXCEEDED",
+                        "errorMessage": f"Rate limit exceeded. Retry after {retry_after} seconds",
+                        "retryAfter": retry_after,
+                    },
                 )
                 for key, value in headers.items():
                     response.headers[key] = value
@@ -259,12 +271,13 @@ def rate_limit(rate_per_minute: int, burst_size: Optional[int] = None):
 
             # Add rate limit headers to response
             # FastAPI automatically wraps dict responses in JSONResponse
-            if hasattr(response, 'headers'):
+            if hasattr(response, "headers"):
                 for key, value in headers.items():
                     response.headers[key] = value
             elif isinstance(response, dict):
                 # Convert dict to JSONResponse with headers
                 from fastapi.responses import JSONResponse
+
                 response = JSONResponse(content=response)
                 for key, value in headers.items():
                     response.headers[key] = value
@@ -274,7 +287,7 @@ def rate_limit(rate_per_minute: int, burst_size: Optional[int] = None):
         @wraps(func)
         def sync_wrapper(*args, **kwargs) -> Any:
             # Extract request from kwargs
-            request = kwargs.get('request') or current_request.get()
+            request = kwargs.get("request") or current_request.get()
 
             if request is not None:
                 client_ip = request.client.host if request.client else "unknown"
@@ -288,14 +301,15 @@ def rate_limit(rate_per_minute: int, burst_size: Optional[int] = None):
 
             if not allowed:
                 from fastapi.responses import JSONResponse
-                retry_after = int(headers.get('Retry-After', '1'))
+
+                retry_after = int(headers.get("Retry-After", "1"))
                 response = JSONResponse(
                     status_code=429,
                     content={
-                        'errorCode': 'RATE_LIMIT_EXCEEDED',
-                        'errorMessage': f'Rate limit exceeded. Retry after {retry_after} seconds',
-                        'retryAfter': retry_after
-                    }
+                        "errorCode": "RATE_LIMIT_EXCEEDED",
+                        "errorMessage": f"Rate limit exceeded. Retry after {retry_after} seconds",
+                        "retryAfter": retry_after,
+                    },
                 )
                 for key, value in headers.items():
                     response.headers[key] = value
@@ -305,11 +319,12 @@ def rate_limit(rate_per_minute: int, burst_size: Optional[int] = None):
             response = func(*args, **kwargs)
 
             # Add rate limit headers to response
-            if hasattr(response, 'headers'):
+            if hasattr(response, "headers"):
                 for key, value in headers.items():
                     response.headers[key] = value
             elif isinstance(response, dict):
                 from fastapi.responses import JSONResponse
+
                 response = JSONResponse(content=response)
                 for key, value in headers.items():
                     response.headers[key] = value

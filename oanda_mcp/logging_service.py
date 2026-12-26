@@ -19,6 +19,7 @@ import asyncpg
 
 class LogLevel(str, Enum):
     """Log level enumeration"""
+
     DEBUG = "DEBUG"
     INFO = "INFO"
     WARNING = "WARNING"
@@ -71,7 +72,7 @@ class StructuredLogger:
         self.name = name
         self.config = config
         self.logger = self._setup_logger()
-        self.correlation_id = None
+        self.correlation_id: Optional[str] = None
 
     def _setup_logger(self) -> logging.Logger:
         """Setup logger with handlers"""
@@ -89,12 +90,10 @@ class StructuredLogger:
             console_handler.setLevel(self.config.log_level)
 
             if self.config.enable_json:
-                formatter = logging.Formatter(
-                    '%(message)s'
-                )
+                formatter = logging.Formatter("%(message)s")
             else:
                 formatter = logging.Formatter(
-                    '%(asctime)s [%(levelname)s] %(name)s: %(message)s'
+                    "%(asctime)s [%(levelname)s] %(name)s: %(message)s"
                 )
             console_handler.setFormatter(formatter)
             logger.addHandler(console_handler)
@@ -105,15 +104,15 @@ class StructuredLogger:
             file_handler = logging.handlers.RotatingFileHandler(
                 log_file,
                 maxBytes=self.config.max_bytes,
-                backupCount=self.config.backup_count
+                backupCount=self.config.backup_count,
             )
             file_handler.setLevel(self.config.log_level)
 
             if self.config.enable_json:
-                formatter = logging.Formatter('%(message)s')
+                formatter = logging.Formatter("%(message)s")
             else:
                 formatter = logging.Formatter(
-                    '%(asctime)s [%(levelname)s] %(name)s: %(message)s'
+                    "%(asctime)s [%(levelname)s] %(name)s: %(message)s"
                 )
             file_handler.setFormatter(formatter)
             logger.addHandler(file_handler)
@@ -124,12 +123,7 @@ class StructuredLogger:
         """Set correlation ID for request tracking"""
         self.correlation_id = correlation_id
 
-    def _format_message(
-        self,
-        level: str,
-        message: str,
-        **extra
-    ) -> str:
+    def _format_message(self, level: str, message: str, **extra) -> str:
         """Format message as JSON if enabled"""
         if not self.config.enable_json:
             return message
@@ -252,8 +246,12 @@ class RequestLogger:
     def _sanitize_headers(headers: Dict[str, str]) -> Dict[str, str]:
         """Remove sensitive headers from logging"""
         sensitive_headers = {
-            "authorization", "x-api-key", "x-auth-token",
-            "cookie", "x-csrf-token", "x-access-token"
+            "authorization",
+            "x-api-key",
+            "x-auth-token",
+            "cookie",
+            "x-csrf-token",
+            "x-access-token",
         }
 
         sanitized = {}
@@ -334,7 +332,7 @@ class MetricsCollector:
                 self.metrics[key] = {
                     "count": 0,
                     "total_duration": 0,
-                    "min_duration": float('inf'),
+                    "min_duration": float("inf"),
                     "max_duration": 0,
                     "status_codes": {},
                     "errors": 0,
@@ -370,8 +368,7 @@ class MetricsCollector:
 
     @staticmethod
     def _calculate_percentiles(
-        metrics: Dict[str, Any],
-        endpoint: str
+        metrics: Dict[str, Any], endpoint: str
     ) -> Dict[str, Any]:
         """Calculate percentiles for response times"""
         if metrics["count"] == 0:
@@ -389,12 +386,16 @@ class MetricsCollector:
             "status_codes": metrics["status_codes"],
             "error_count": metrics["errors"],
             "error_rate": round(error_rate, 4),
-            "avg_request_size": round(
-                metrics["total_request_size"] / metrics["count"], 2
-            ) if metrics["total_request_size"] > 0 else 0,
-            "avg_response_size": round(
-                metrics["total_response_size"] / metrics["count"], 2
-            ) if metrics["total_response_size"] > 0 else 0,
+            "avg_request_size": (
+                round(metrics["total_request_size"] / metrics["count"], 2)
+                if metrics["total_request_size"] > 0
+                else 0
+            ),
+            "avg_response_size": (
+                round(metrics["total_response_size"] / metrics["count"], 2)
+                if metrics["total_response_size"] > 0
+                else 0
+            ),
         }
 
     async def clear_metrics(self):
@@ -406,7 +407,9 @@ class MetricsCollector:
 class AuditLogger:
     """Logger for sensitive operations audit trail"""
 
-    def __init__(self, logger: StructuredLogger, db_pool: Optional[asyncpg.Pool] = None):
+    def __init__(
+        self, logger: StructuredLogger, db_pool: Optional[asyncpg.Pool] = None
+    ):
         self.logger = logger
         self.db_pool = db_pool
 
@@ -446,8 +449,11 @@ class AuditLogger:
     async def _log_to_db(self, entry: Dict[str, Any]):
         """Store audit log in database"""
         try:
+            if self.db_pool is None:
+                return
             async with self.db_pool.acquire() as conn:
-                await conn.execute("""
+                await conn.execute(
+                    """
                     INSERT INTO audit_log
                         (timestamp, operation, resource, user_id, status, changes, details)
                     VALUES ($1, $2, $3, $4, $5, $6, $7)
@@ -558,5 +564,5 @@ class LoggingService:
                 "json_enabled": self.config.enable_json,
                 "file_enabled": self.config.enable_file,
                 "console_enabled": self.config.enable_console,
-            }
+            },
         }

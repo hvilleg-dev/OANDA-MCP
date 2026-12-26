@@ -5,14 +5,51 @@ All notable changes to the OANDA MCP Server will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased]
+## [5.0.0] - 2026-12-26
 
-### Added
-- Initial GitHub repository setup
-- CI/CD pipeline with Black, MyPy, and PyTest
-- GitHub issue templates (bug, feature, question)
-- Pull request template
-- Branch protection rules
+Security and project-layout release. Read **Upgrading** before updating.
+
+### Security
+- **API key access control.** Set `OANDA_MCP_API_KEY` and every route except `/`, `/health`, `/dashboard` and the API docs requires `Authorization: Bearer <key>` (or `X-API-Key`). The server refuses to start without a key in live mode, in Docker or on a network address.
+- **Local by default.** The server listens on `HOST=127.0.0.1`; Docker Compose publishes `127.0.0.1:8000` only.
+- **No open CORS.** Cross-origin calls are off unless `CORS_ORIGINS` lists trusted origins.
+- **Dashboard XSS fixed.** Every value from OANDA or the audit log is escaped; the page is served with a Content-Security-Policy and anti-framing headers.
+- `/health` no longer exposes the account balance. Internal error details are no longer returned to clients.
+- Docker: `.dockerignore` keeps `.env` and `.git` out of the image, the container runs as a non-root user, PostgreSQL has no published port and its password comes from `POSTGRES_PASSWORD`. No database credentials are built into the code.
+- PATCH and PUT request bodies are redacted from logs like POST bodies.
+
+### Risk controls
+- New `oanda_mcp/risk.py`, applied to every new order from REST or MCP: `TRADING_ENABLED` (kill switch), `ALLOW_LIVE_TRADING` (live accounts are read-only by default), `MAX_UNITS_PER_ORDER` (default 100000), `ALLOWED_INSTRUMENTS`, `MAX_ORDERS_PER_MINUTE` (default 10). Refusals return HTTP 403 with an `errorCode`.
+- Closing trades or positions, cancelling orders and changing stop losses keep working while the circuit breaker is open.
+
+### Fixed
+- Orders always carry a client order ID; after an OANDA timeout the server looks the order up instead of letting a retry open a duplicate (HTTP 504 `ORDER_STATUS_UNKNOWN` when it cannot tell).
+- OANDA calls have a timeout (`REQUEST_TIMEOUT`, default 30 s).
+- The circuit breaker no longer counts OANDA 4xx rejections (except 429) as failures.
+- MCP tools report HTTP 4xx/5xx answers as errors (`isError: true`) instead of successes.
+- Prices are sent with the precision given instead of padded to 5 decimals, which OANDA rejects for instruments such as USD_JPY.
+- Position close honours partial `units` and no longer hides lookup errors as "no position".
+- Order modify keeps trailing stops, client extensions and other original fields.
+- The price stream stops its OANDA thread when the client disconnects and survives quiet markets; MCP sessions are capped (`MAX_MCP_SESSIONS`).
+- The rate limiter keys on the real client and path instead of one shared bucket.
+- The logging middleware no longer empties non-JSON responses; background log tasks are kept until they finish.
+- OANDA errors map to meaningful HTTP codes (404, 429, 502 for OANDA outages); `/health` returns 503 when unhealthy.
+- Query cache pattern invalidation (`QueryCache.invalidate(pattern)`) crashed; it now works.
+- `/mcp` and MCP `serverInfo` report the real version.
+
+### Changed
+- **Project layout:** application code moved into the `oanda_mcp/` package; guides into `docs/`; OANDA reference material into `docs/reference/`. Start with `python -m oanda_mcp` (or `python server.py`, still supported).
+- Removed the unused async circuit breaker (`src/circuit_breaker.py`) and its tests.
+- Dependencies updated (FastAPI 0.168, uvicorn 0.58, requests 2.34, httpx 0.29, asyncpg 0.32); `pip-audit` reports no known vulnerabilities.
+- CI: Black, mypy and pytest with coverage on Python 3.11 to 3.13, `pip-audit` on the project's own requirements, read-only token permissions, Dependabot for pip and Actions.
+- `.env.example` lists exactly the variables the code reads.
+- Added the GPL-3.0 `LICENSE` file.
+
+### Upgrading from 4.x
+1. Add `OANDA_MCP_API_KEY` to `.env` and send it from every client (`Authorization: Bearer <key>`). See docs/GETTING_STARTED.md for Claude Desktop.
+2. For Docker Compose, add `POSTGRES_PASSWORD` to `.env`.
+3. On a live account, set `ALLOW_LIVE_TRADING=true` only when you want orders to go through.
+4. Imports changed: `from oanda_mcp.server import app` instead of `from server import app`.
 
 ## [4.2.0] - 2026-11-04
 

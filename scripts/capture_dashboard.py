@@ -58,12 +58,20 @@ def main() -> None:
     launch: dict = {"headless": True}
     if os.getenv("CHROMIUM_PATH"):
         launch["executable_path"] = os.environ["CHROMIUM_PATH"]
-        launch["args"] = ["--no-sandbox", "--no-zygote", "--use-gl=angle", "--use-angle=swiftshader", "--in-process-gpu"]
+        launch["args"] = [
+            "--no-sandbox",
+            "--no-zygote",
+            "--use-gl=angle",
+            "--use-angle=swiftshader",
+            "--in-process-gpu",
+        ]
     try:
         with sync_playwright() as pw:
             browser = pw.chromium.launch(**launch)
             for name, tab, sub, wait_ms in SHOTS:
-                page = browser.new_page(viewport={"width": 1440, "height": 640}, device_scale_factor=1)
+                page = browser.new_page(
+                    viewport={"width": 1440, "height": 640}, device_scale_factor=1
+                )
                 page.goto(url, wait_until="domcontentloaded")
                 page.wait_for_timeout(1200)
                 open_tab(page, tab, sub)

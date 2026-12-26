@@ -15,7 +15,8 @@ def app_with_mocks(app_fixture_with_mocks):
 @pytest.fixture
 def client(app_with_mocks):
     """FastAPI test client"""
-    return TestClient(app_with_mocks['app'])
+    return TestClient(app_with_mocks["app"])
+
 
 class TestDatabaseEndpoints:
     """Database endpoints tests"""
@@ -81,7 +82,13 @@ class TestDatabaseEndpoints:
 
     def test_db_endpoints_return_json(self, client, app_with_mocks):
         """Test database endpoints return JSON"""
-        endpoints = ["/db/requests", "/db/orders", "/db/trades", "/db/errors", "/db/stats"]
+        endpoints = [
+            "/db/requests",
+            "/db/orders",
+            "/db/trades",
+            "/db/errors",
+            "/db/stats",
+        ]
         for endpoint in endpoints:
             response = client.get(endpoint)
             if response.status_code == 200:

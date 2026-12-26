@@ -15,22 +15,19 @@ def app_with_mocks(app_fixture_with_mocks):
 @pytest.fixture
 def client(app_with_mocks):
     """FastAPI test client"""
-    return TestClient(app_with_mocks['app'])
+    return TestClient(app_with_mocks["app"])
+
 
 class TestTransactionsEndpoints:
     """Transactions endpoint tests"""
 
     def test_get_transactions_success(self, client, app_with_mocks):
         """Test GET /transactions returns transactions"""
-        mock_client = app_with_mocks['mock_oanda_client']
+        mock_client = app_with_mocks["mock_oanda_client"]
 
         mock_response = {
             "transactions": [
-                {
-                    "id": "100",
-                    "time": "2025-01-01T00:00:00Z",
-                    "type": "ORDER_FILL"
-                }
+                {"id": "100", "time": "2025-01-01T00:00:00Z", "type": "ORDER_FILL"}
             ]
         }
         mock_client.request.return_value = mock_response
@@ -38,9 +35,11 @@ class TestTransactionsEndpoints:
         response = client.get("/transactions")
         assert response.status_code == 200
 
-    def test_get_transaction_detail_success(self, client, app_with_mocks, sample_transaction_data):
+    def test_get_transaction_detail_success(
+        self, client, app_with_mocks, sample_transaction_data
+    ):
         """Test GET /transaction/{transaction_id} returns details"""
-        mock_client = app_with_mocks['mock_oanda_client']
+        mock_client = app_with_mocks["mock_oanda_client"]
 
         mock_client.request.return_value = sample_transaction_data
 
@@ -49,12 +48,12 @@ class TestTransactionsEndpoints:
 
     def test_get_transactions_by_range_success(self, client, app_with_mocks):
         """Test GET /transactions/range returns range of transactions"""
-        mock_client = app_with_mocks['mock_oanda_client']
+        mock_client = app_with_mocks["mock_oanda_client"]
 
         mock_response = {
             "transactions": [],
             "fromTransactionID": "100",
-            "toTransactionID": "200"
+            "toTransactionID": "200",
         }
         mock_client.request.return_value = mock_response
 
@@ -63,11 +62,9 @@ class TestTransactionsEndpoints:
 
     def test_get_transactions_since_success(self, client, app_with_mocks):
         """Test GET /transactions/since/{transaction_id}"""
-        mock_client = app_with_mocks['mock_oanda_client']
+        mock_client = app_with_mocks["mock_oanda_client"]
 
-        mock_response = {
-            "transactions": []
-        }
+        mock_response = {"transactions": []}
         mock_client.request.return_value = mock_response
 
         response = client.get("/transactions/since/100")
@@ -75,11 +72,9 @@ class TestTransactionsEndpoints:
 
     def test_get_transactions_with_params(self, client, app_with_mocks):
         """Test GET /transactions with query parameters"""
-        mock_client = app_with_mocks['mock_oanda_client']
+        mock_client = app_with_mocks["mock_oanda_client"]
 
-        mock_response = {
-            "transactions": []
-        }
+        mock_response = {"transactions": []}
         mock_client.request.return_value = mock_response
 
         response = client.get("/transactions?pageSize=50")
@@ -87,19 +82,19 @@ class TestTransactionsEndpoints:
 
     def test_transactions_endpoint_returns_json(self, client, app_with_mocks):
         """Test transactions endpoint returns JSON"""
-        mock_client = app_with_mocks['mock_oanda_client']
+        mock_client = app_with_mocks["mock_oanda_client"]
 
-        mock_response = {
-            "transactions": []
-        }
+        mock_response = {"transactions": []}
         mock_client.request.return_value = mock_response
 
         response = client.get("/transactions")
         assert "application/json" in response.headers["content-type"]
 
-    def test_transaction_detail_endpoint_returns_json(self, client, app_with_mocks, sample_transaction_data):
+    def test_transaction_detail_endpoint_returns_json(
+        self, client, app_with_mocks, sample_transaction_data
+    ):
         """Test transaction detail endpoint returns JSON"""
-        mock_client = app_with_mocks['mock_oanda_client']
+        mock_client = app_with_mocks["mock_oanda_client"]
 
         mock_client.request.return_value = sample_transaction_data
 
@@ -108,11 +103,9 @@ class TestTransactionsEndpoints:
 
     def test_get_transactions_returns_array(self, client, app_with_mocks):
         """Test GET /transactions returns array"""
-        mock_client = app_with_mocks['mock_oanda_client']
+        mock_client = app_with_mocks["mock_oanda_client"]
 
-        mock_response = {
-            "transactions": []
-        }
+        mock_response = {"transactions": []}
         mock_client.request.return_value = mock_response
 
         response = client.get("/transactions")
@@ -120,9 +113,11 @@ class TestTransactionsEndpoints:
         data = response.json()
         assert "transactions" in data or isinstance(data, (list, dict))
 
-    def test_transaction_contains_required_fields(self, client, app_with_mocks, sample_transaction_data):
+    def test_transaction_contains_required_fields(
+        self, client, app_with_mocks, sample_transaction_data
+    ):
         """Test transaction contains required fields"""
-        mock_client = app_with_mocks['mock_oanda_client']
+        mock_client = app_with_mocks["mock_oanda_client"]
 
         mock_client.request.return_value = sample_transaction_data
 
@@ -134,11 +129,9 @@ class TestTransactionsEndpoints:
 
     def test_multiple_transaction_queries(self, client, app_with_mocks):
         """Test multiple sequential transaction queries"""
-        mock_client = app_with_mocks['mock_oanda_client']
+        mock_client = app_with_mocks["mock_oanda_client"]
 
-        mock_response = {
-            "transactions": []
-        }
+        mock_response = {"transactions": []}
         mock_client.request.return_value = mock_response
 
         for _ in range(3):
@@ -157,9 +150,11 @@ class TestTransactionsEndpoints:
         # May be 200, 400, or other depending on implementation
         assert response.status_code in [200, 400, 422]
 
-    def test_transaction_detail_format(self, client, app_with_mocks, sample_transaction_data):
+    def test_transaction_detail_format(
+        self, client, app_with_mocks, sample_transaction_data
+    ):
         """Test transaction detail response format"""
-        mock_client = app_with_mocks['mock_oanda_client']
+        mock_client = app_with_mocks["mock_oanda_client"]
 
         mock_client.request.return_value = sample_transaction_data
 
@@ -168,9 +163,11 @@ class TestTransactionsEndpoints:
         data = response.json()
         assert isinstance(data, dict)
 
-    def test_different_transaction_ids(self, client, app_with_mocks, sample_transaction_data):
+    def test_different_transaction_ids(
+        self, client, app_with_mocks, sample_transaction_data
+    ):
         """Test transactions with different IDs"""
-        mock_client = app_with_mocks['mock_oanda_client']
+        mock_client = app_with_mocks["mock_oanda_client"]
 
         mock_client.request.return_value = sample_transaction_data
 

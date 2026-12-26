@@ -73,7 +73,7 @@ def create_mock_account(
     account_id: str = "123456",
     balance: float = 50000.0,
     unrealized_pl: float = 100.0,
-    margin_used: float = 5000.0
+    margin_used: float = 5000.0,
 ) -> Dict[str, Any]:
     """Create a mock account response"""
     return {
@@ -85,7 +85,7 @@ def create_mock_account(
             "unrealizedPL": str(unrealized_pl),
             "marginUsed": str(margin_used),
             "marginAvailable": str(balance - margin_used),
-            "marginRate": "0.02"
+            "marginRate": "0.02",
         }
     }
 
@@ -95,7 +95,7 @@ def create_mock_trade(
     instrument: str = "EUR_USD",
     units: int = 1000,
     price: float = 1.08500,
-    unrealized_pl: float = 100.0
+    unrealized_pl: float = 100.0,
 ) -> Dict[str, Any]:
     """Create a mock trade response"""
     return {
@@ -107,7 +107,7 @@ def create_mock_trade(
             "state": "OPEN",
             "units": str(units),
             "unrealizedPL": str(unrealized_pl),
-            "marginRequired": "50.00"
+            "marginRequired": "50.00",
         }
     }
 
@@ -117,7 +117,7 @@ def create_mock_order(
     instrument: str = "EUR_USD",
     units: int = 1000,
     order_type: str = "MARKET",
-    state: str = "PENDING"
+    state: str = "PENDING",
 ) -> Dict[str, Any]:
     """Create a mock order response"""
     return {
@@ -127,7 +127,7 @@ def create_mock_order(
             "instrument": instrument,
             "units": str(units),
             "state": state,
-            "createTime": "2025-01-01T00:00:00Z"
+            "createTime": "2025-01-01T00:00:00Z",
         }
     }
 
@@ -138,7 +138,7 @@ def create_mock_candle(
     high_price: float = 1.09000,
     low_price: float = 1.07000,
     close_price: float = 1.08500,
-    volume: int = 1000
+    volume: int = 1000,
 ) -> Dict[str, Any]:
     """Create a mock candle response"""
     return {
@@ -153,23 +153,21 @@ def create_mock_candle(
                     "o": str(open_price),
                     "h": str(high_price),
                     "l": str(low_price),
-                    "c": str(close_price)
+                    "c": str(close_price),
                 },
                 "ask": {
                     "o": str(open_price + 0.0001),
                     "h": str(high_price + 0.0001),
                     "l": str(low_price + 0.0001),
-                    "c": str(close_price + 0.0001)
-                }
+                    "c": str(close_price + 0.0001),
+                },
             }
-        ]
+        ],
     }
 
 
 def create_mock_price(
-    instrument: str = "EUR_USD",
-    bid: float = 1.08000,
-    ask: float = 1.08010
+    instrument: str = "EUR_USD", bid: float = 1.08000, ask: float = 1.08010
 ) -> Dict[str, Any]:
     """Create a mock price response"""
     return {
@@ -179,7 +177,7 @@ def create_mock_price(
                 "time": "2025-01-01T00:00:00Z",
                 "bid": str(bid),
                 "ask": str(ask),
-                "status": "tradeable"
+                "status": "tradeable",
             }
         ]
     }
@@ -189,7 +187,7 @@ def create_mock_transaction(
     tx_id: str = "100",
     tx_type: str = "ORDER_FILL",
     instrument: str = "EUR_USD",
-    units: int = 1000
+    units: int = 1000,
 ) -> Dict[str, Any]:
     """Create a mock transaction response"""
     return {
@@ -199,7 +197,7 @@ def create_mock_transaction(
             "type": tx_type,
             "instrument": instrument,
             "units": str(units),
-            "price": "1.08500"
+            "price": "1.08500",
         }
     }
 
@@ -214,7 +212,7 @@ def assert_valid_timestamp(timestamp_str: str):
     """Assert that timestamp is in valid RFC3339 format"""
     try:
         # Try parsing ISO format
-        datetime.fromisoformat(timestamp_str.replace('Z', '+00:00'))
+        datetime.fromisoformat(timestamp_str.replace("Z", "+00:00"))
     except ValueError:
         raise AssertionError(f"Invalid timestamp format: {timestamp_str}")
 

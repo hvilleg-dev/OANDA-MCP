@@ -115,7 +115,7 @@ pytest tests/test_health.py::TestHealthEndpoints::test_root_endpoint_returns_ok
 
 ### Run with coverage
 ```bash
-pytest --cov=server --cov-report=html
+pytest --cov=oanda_mcp --cov-report=html
 ```
 
 ### Run with verbose output
@@ -145,14 +145,14 @@ Target: **80%+ code coverage**
 
 ### Generate coverage report
 ```bash
-pytest --cov=server --cov-report=html --cov-report=term-missing
+pytest --cov=oanda_mcp --cov-report=html --cov-report=term-missing
 ```
 
 The HTML report will be generated in `htmlcov/index.html`.
 
 ### View coverage summary
 ```bash
-pytest --cov=server --cov-report=term-missing
+pytest --cov=oanda_mcp --cov-report=term-missing
 ```
 
 ## Fixtures
@@ -224,7 +224,7 @@ pytest --timeout=10
 ### Coverage below 80%
 Run coverage report to identify uncovered lines:
 ```bash
-pytest --cov=server --cov-report=term-missing
+pytest --cov=oanda_mcp --cov-report=term-missing
 ```
 
 ## Configuration Files

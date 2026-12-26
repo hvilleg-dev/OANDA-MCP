@@ -77,21 +77,30 @@ class RiskPolicy:
             trading_enabled=_truthy(os.getenv("TRADING_ENABLED"), True),
             allow_live_trading=_truthy(os.getenv("ALLOW_LIVE_TRADING"), False),
             max_units_per_order=_int_env("MAX_UNITS_PER_ORDER", 100_000),
-            allowed_instruments=frozenset(i.strip().upper() for i in allowed.split(",") if i.strip()),
+            allowed_instruments=frozenset(
+                i.strip().upper() for i in allowed.split(",") if i.strip()
+            ),
             max_orders_per_minute=_int_env("MAX_ORDERS_PER_MINUTE", 10),
         )
 
     def check_new_order(self, instrument: str, units: int | str) -> None:
         """Raise RiskLimitError if a new order must not be sent to OANDA."""
         if not self.trading_enabled:
-            raise RiskLimitError("TRADING_DISABLED", "New orders are disabled (TRADING_ENABLED=false).")
+            raise RiskLimitError(
+                "TRADING_DISABLED", "New orders are disabled (TRADING_ENABLED=false)."
+            )
         if self.environment == "live" and not self.allow_live_trading:
             raise RiskLimitError(
                 "LIVE_TRADING_DISABLED",
                 "Live account is read-only. Set ALLOW_LIVE_TRADING=true to place real-money orders.",
             )
-        if self.allowed_instruments and instrument.upper() not in self.allowed_instruments:
-            raise RiskLimitError("INSTRUMENT_NOT_ALLOWED", f"{instrument} is not in ALLOWED_INSTRUMENTS.")
+        if (
+            self.allowed_instruments
+            and instrument.upper() not in self.allowed_instruments
+        ):
+            raise RiskLimitError(
+                "INSTRUMENT_NOT_ALLOWED", f"{instrument} is not in ALLOWED_INSTRUMENTS."
+            )
         try:
             size = abs(int(float(units)))
         except (TypeError, ValueError):
@@ -118,7 +127,8 @@ class RiskPolicy:
     def status(self) -> dict:
         return {
             "trading_enabled": self.trading_enabled,
-            "live_trading_allowed": self.environment != "live" or self.allow_live_trading,
+            "live_trading_allowed": self.environment != "live"
+            or self.allow_live_trading,
             "max_units_per_order": self.max_units_per_order,
             "allowed_instruments": sorted(self.allowed_instruments) or "all",
             "max_orders_per_minute": self.max_orders_per_minute,

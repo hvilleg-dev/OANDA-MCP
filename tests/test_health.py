@@ -7,7 +7,7 @@ from fastapi.testclient import TestClient
 @pytest.fixture
 def client(app_fixture_with_mocks):
     """FastAPI test client"""
-    return TestClient(app_fixture_with_mocks['app'])
+    return TestClient(app_fixture_with_mocks["app"])
 
 
 class TestHealthEndpoints:
@@ -108,6 +108,7 @@ class TestHealthEndpoints:
     def test_health_check_performance(self, client):
         """Test health check responds quickly"""
         import time
+
         start = time.time()
         response = client.get("/health")
         duration = time.time() - start
@@ -118,6 +119,7 @@ class TestHealthEndpoints:
     def test_root_check_performance(self, client):
         """Test root check responds quickly"""
         import time
+
         start = time.time()
         response = client.get("/")
         duration = time.time() - start

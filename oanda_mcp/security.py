@@ -28,7 +28,9 @@ from starlette.responses import JSONResponse, Response
 
 # Paths that never require a key: liveness check, the dashboard page itself
 # (it holds no data; its API calls are authenticated) and the API docs.
-PUBLIC_PATHS = frozenset({"/", "/health", "/dashboard", "/docs", "/redoc", "/openapi.json", "/favicon.ico"})
+PUBLIC_PATHS = frozenset(
+    {"/", "/health", "/dashboard", "/docs", "/redoc", "/openapi.json", "/favicon.ico"}
+)
 PUBLIC_PREFIXES = ("/docs/",)
 # Endpoints that browsers open with EventSource, which cannot send headers.
 QUERY_KEY_PATHS = frozenset({"/pricing/stream", "/sse"})
@@ -61,12 +63,14 @@ def check_startup(host: str, environment: str, api_key: Optional[str]) -> None:
     """Refuse unsafe combinations before the server starts listening."""
     if api_key:
         if len(api_key) < 16:
-            raise ConfigurationError("OANDA_MCP_API_KEY must be at least 16 characters long.")
+            raise ConfigurationError(
+                "OANDA_MCP_API_KEY must be at least 16 characters long."
+            )
         return
     if environment == "live":
         raise ConfigurationError(
             "OANDA_MCP_API_KEY is required when OANDA_ENVIRONMENT=live. "
-            "Generate one with: python -c \"import secrets; print(secrets.token_urlsafe(32))\""
+            'Generate one with: python -c "import secrets; print(secrets.token_urlsafe(32))"'
         )
     if not is_loopback(host) and not _truthy(os.getenv("ALLOW_UNAUTHENTICATED")):
         raise ConfigurationError(
@@ -105,9 +109,15 @@ class APIKeyMiddleware(BaseHTTPMiddleware):
     current environment.
     """
 
-    async def dispatch(self, request: Request, call_next: RequestResponseEndpoint) -> Response:
+    async def dispatch(
+        self, request: Request, call_next: RequestResponseEndpoint
+    ) -> Response:
         expected = get_api_key()
-        if expected is None or request.method == "OPTIONS" or is_public(request.url.path):
+        if (
+            expected is None
+            or request.method == "OPTIONS"
+            or is_public(request.url.path)
+        ):
             return await call_next(request)
         if not key_matches(extract_key(request), expected):
             return JSONResponse(
@@ -130,7 +140,9 @@ DASHBOARD_CSP = (
 class SecurityHeadersMiddleware(BaseHTTPMiddleware):
     """Adds defensive headers; the dashboard gets a Content-Security-Policy."""
 
-    async def dispatch(self, request: Request, call_next: RequestResponseEndpoint) -> Response:
+    async def dispatch(
+        self, request: Request, call_next: RequestResponseEndpoint
+    ) -> Response:
         response = await call_next(request)
         response.headers.setdefault("X-Content-Type-Options", "nosniff")
         response.headers.setdefault("X-Frame-Options", "DENY")

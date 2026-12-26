@@ -13,17 +13,19 @@ import pytest
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from oanda_mcp.circuit_breaker import CircuitBreaker, CircuitBreakerOpenError
 
-
 # ── helpers ───────────────────────────────────────────────────────────────────
+
 
 def _success():
     return "ok"
+
 
 def _fail():
     raise ValueError("simulated failure")
 
 
 # ── initial state ─────────────────────────────────────────────────────────────
+
 
 def test_initial_state():
     cb = CircuitBreaker(threshold=3, cooldown=60)
@@ -36,6 +38,7 @@ def test_initial_state():
 
 
 # ── successful call ───────────────────────────────────────────────────────────
+
 
 def test_successful_call_passes_through():
     cb = CircuitBreaker(threshold=3, cooldown=60)
@@ -58,6 +61,7 @@ def test_successful_call_with_args():
 
 # ── failure counting ──────────────────────────────────────────────────────────
 
+
 def test_failures_below_threshold_stay_closed():
     cb = CircuitBreaker(threshold=3, cooldown=60)
     for _ in range(2):
@@ -76,6 +80,7 @@ def test_threshold_reached_opens_circuit():
 
 
 # ── OPEN state blocks calls ───────────────────────────────────────────────────
+
 
 def test_open_state_raises_circuit_breaker_open_error():
     cb = CircuitBreaker(threshold=1, cooldown=60)
@@ -104,6 +109,7 @@ def test_open_state_does_not_execute_function():
 
 
 # ── HALF_OPEN probe ───────────────────────────────────────────────────────────
+
 
 def test_cooldown_expired_transitions_to_half_open():
     cb = CircuitBreaker(threshold=1, cooldown=1)
@@ -144,6 +150,7 @@ def test_half_open_only_one_probe_at_a_time():
 
 # ── state transitions log ─────────────────────────────────────────────────────
 
+
 def test_state_events_recorded():
     cb = CircuitBreaker(threshold=1, cooldown=1)
     with pytest.raises(ValueError):
@@ -157,6 +164,7 @@ def test_state_events_recorded():
 
 
 # ── metrics ───────────────────────────────────────────────────────────────────
+
 
 def test_metrics_totals():
     cb = CircuitBreaker(threshold=10, cooldown=60)
@@ -175,9 +183,19 @@ def test_metrics_totals():
 def test_get_status_contains_required_keys():
     cb = CircuitBreaker()
     s = cb.get_status()
-    for key in ["state", "failures", "total_failures", "total_calls", "total_success",
-                "cooldown_remaining_s", "last_failure_at", "uptime_s",
-                "threshold", "cooldown_s", "recent_events"]:
+    for key in [
+        "state",
+        "failures",
+        "total_failures",
+        "total_calls",
+        "total_success",
+        "cooldown_remaining_s",
+        "last_failure_at",
+        "uptime_s",
+        "threshold",
+        "cooldown_s",
+        "recent_events",
+    ]:
         assert key in s, f"Missing key: {key}"
 
 
@@ -195,6 +213,7 @@ def test_cooldown_remaining_positive_when_open():
 
 # ── consecutive failure reset ─────────────────────────────────────────────────
 
+
 def test_success_resets_consecutive_failures():
     cb = CircuitBreaker(threshold=5, cooldown=60)
     for _ in range(3):
@@ -206,6 +225,7 @@ def test_success_resets_consecutive_failures():
 
 
 # ── thread safety ─────────────────────────────────────────────────────────────
+
 
 def test_thread_safe_concurrent_calls():
     cb = CircuitBreaker(threshold=100, cooldown=60)

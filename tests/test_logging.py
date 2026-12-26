@@ -80,7 +80,9 @@ class TestStructuredLogger:
 
     def test_json_format_message(self):
         """Test JSON message formatting"""
-        config = LoggingConfig(enable_json=True, enable_console=False, enable_file=False)
+        config = LoggingConfig(
+            enable_json=True, enable_console=False, enable_file=False
+        )
         logger = StructuredLogger("test", config)
         logger.set_correlation_id("test-123")
 
@@ -95,7 +97,9 @@ class TestStructuredLogger:
 
     def test_plaintext_format_message(self):
         """Test plaintext message formatting"""
-        config = LoggingConfig(enable_json=False, enable_console=False, enable_file=False)
+        config = LoggingConfig(
+            enable_json=False, enable_console=False, enable_file=False
+        )
         logger = StructuredLogger("test", config)
 
         msg = logger._format_message("INFO", "Test message", custom_field="value")
