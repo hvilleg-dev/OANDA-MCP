@@ -182,28 +182,17 @@ Security and project-layout release. Read **Upgrading** before updating.
 - MCP endpoint moved to `/sse` and `/messages`
 - Swagger docs now at `/docs` instead of `/swagger`
 
-### Environment Variables
-Ensure these are set in your `.env`:
-- `OANDA_API_KEY` (required)
-- `OANDA_ACCOUNT_ID` (required)
-- `OANDA_ENVIRONMENT` (required, default: practice)
-- `DATABASE_URL` (optional)
-
-## Release Schedule
-
-- **v4.0.0** - Current stable release
-- **v4.1.0** - Planned: Advanced order types, portfolio analytics
-- **v5.0.0** - Planned: WebSocket streaming, multi-account support
+### Settings
+Every setting the server reads is listed and explained in `.env.example`.
 
 ## How to Contribute
 
-We welcome contributions! Please see our [Contributing Guide](CONTRIBUTING.md) for details.
+Open an issue or a pull request. The Development section of the README lists the checks CI runs (Black, mypy, pytest, pip-audit).
 
 ## Support
 
-- Documentation: See README.md and MCP_TOOLS_REFERENCE.md
-- Issues: https://github.com/BJLG-92/oanda-mcp-server/issues
-- Discussions: https://github.com/BJLG-92/oanda-mcp-server/discussions
+- Documentation: `README.md`, `docs/GETTING_STARTED.md`, `docs/MCP_TOOLS_REFERENCE.md`
+- Issues: https://github.com/hvilleg-dev/OANDA-MCP/issues
 
 ## License
 

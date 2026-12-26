@@ -1,4 +1,4 @@
-"""Tests for the synchronous CircuitBreaker (circuit_breaker.py at project root).
+"""Tests for the synchronous CircuitBreaker in oanda_mcp/circuit_breaker.py.
 
 This is the circuit breaker used by server.py to wrap oandapyV20 API calls.
 """
