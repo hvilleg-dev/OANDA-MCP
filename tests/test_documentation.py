@@ -100,7 +100,7 @@ class TestDocumentationCompleteness:
         import importlib
 
         # Import from the already-loaded server module
-        server = sys.modules.get('server')
+        server = sys.modules.get('oanda_mcp.server')
         if not server:
             return  # Skip if server not loaded
 
@@ -142,7 +142,7 @@ class TestDocumentationCompleteness:
 
     def test_model_fields_have_descriptions(self, app):
         """Verify all Pydantic model fields have descriptions."""
-        from server import MarketOrderRequest
+        from oanda_mcp.server import MarketOrderRequest
 
         # Check a representative model
         fields = MarketOrderRequest.model_fields

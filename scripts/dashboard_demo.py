@@ -27,7 +27,7 @@ from pathlib import Path
 from urllib.parse import parse_qs, urlparse
 
 ROOT = Path(__file__).resolve().parent.parent
-DASHBOARD = ROOT / "dashboard.html"
+DASHBOARD = ROOT / "oanda_mcp" / "static" / "dashboard.html"
 
 NOW = datetime(2026, 12, 26, 15, 30, tzinfo=timezone.utc)
 START = time.time()

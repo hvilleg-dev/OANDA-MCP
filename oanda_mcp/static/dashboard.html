@@ -378,8 +378,23 @@ function showSub(name, btn) {
 // ══════════════════════════════════════════════
 // UTILITIES
 // ══════════════════════════════════════════════
-async function api(path) {
-  const r = await fetch(path);
+// Escape every value from the API before it goes into innerHTML (XSS).
+function esc(v) {
+  return String(v ?? '').replace(/[&<>"'`]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;','`':'&#96;'}[c]));
+}
+
+// API key (OANDA_MCP_API_KEY), kept only for this browser tab.
+function apiKey() { return sessionStorage.getItem('oandaMcpKey') || ''; }
+function askKey() {
+  const k = prompt('This server requires its API key (OANDA_MCP_API_KEY):');
+  if (k) sessionStorage.setItem('oandaMcpKey', k.trim());
+  return !!k;
+}
+
+async function api(path, retry = true) {
+  const headers = apiKey() ? {'Authorization': 'Bearer ' + apiKey()} : {};
+  const r = await fetch(path, {headers});
+  if (r.status === 401 && retry && askKey()) return api(path, false);
   if (!r.ok) throw new Error('HTTP ' + r.status);
   return r.json();
 }
@@ -394,22 +409,22 @@ function plFmt(val, cur='') {
   if (isNaN(n)) return '<span class="pl-zero">—</span>';
   const s = n>0?'+':'';
   const c = n>0?'pl-pos':n<0?'pl-neg':'pl-zero';
-  return `<span class="${c}">${s}${n.toFixed(2)} ${cur}</span>`;
+  return `<span class="${esc(c)}">${esc(s)}${esc(n.toFixed(2))} ${esc(cur)}</span>`;
 }
 
 function sBadge(s) {
   const m={FILLED:'bg',CREATED:'bb',REJECTED:'br',ERROR:'br',OPEN:'bg',CLOSED:'bp',CANCELLED:'by'};
-  return `<span class="badge ${m[s]||'by'}">${s||'—'}</span>`;
+  return `<span class="badge ${esc(m[s]||'by')}">${esc(s||'—')}</span>`;
 }
 
 function mBadge(m) {
   const c={GET:'bb',POST:'bg',DELETE:'br',PATCH:'by',PUT:'bp'};
-  return `<span class="badge ${c[m]||'bb'}">${m}</span>`;
+  return `<span class="badge ${esc(c[m]||'bb')}">${esc(m)}</span>`;
 }
 
 function jBtn(data) {
   const s = JSON.stringify(data);
-  return `<button class="jbtn" onclick='showJson(this)' data-json='${s.replace(/'/g,"&#39;")}'>{ }</button>`;
+  return `<button class="jbtn" onclick='showJson(this)' data-json='${esc(s)}'>{ }</button>`;
 }
 
 function showJson(btn) {
@@ -477,7 +492,7 @@ function updateCBPanel(cb) {
   if (evts.length) {
     const rows = evts.slice(-5).reverse().map(e => {
       const t = e.ts ? new Date(e.ts*1000).toLocaleTimeString('en') : '?';
-      return `<span style="margin-right:16px">${t} <b>${e.from}</b> → <b>${e.to}</b> (fails: ${e.failures})</span>`;
+      return `<span style="margin-right:16px">${esc(t)} <b>${esc(e.from)}</b> → <b>${esc(e.to)}</b> (fails: ${esc(e.failures)})</span>`;
     }).join('');
     setEl('cbEvents', '<span style="margin-right:8px;color:var(--muted)">Events:</span>' + rows);
   } else {
@@ -491,11 +506,11 @@ function updateCBPanel(cb) {
 async function loadAccountBar() {
   try {
     const {account:a} = await api('/account');
-    setEl('ab-balance', `${parseFloat(a.balance||0).toFixed(2)} ${a.currency||''}`, true);
-    setEl('ab-nav',     `${parseFloat(a.NAV||0).toFixed(2)} ${a.currency||''}`, true);
+    setEl('ab-balance', `${esc(parseFloat(a.balance||0).toFixed(2))} ${esc(a.currency||'')}`, true);
+    setEl('ab-nav',     `${esc(parseFloat(a.NAV||0).toFixed(2))} ${esc(a.currency||'')}`, true);
     setEl('ab-upl',     plFmt(a.unrealizedPL, a.currency||''));
-    setEl('ab-margin',  `${parseFloat(a.marginUsed||0).toFixed(2)} ${a.currency||''}`, true);
-    setEl('ab-free',    `${parseFloat(a.marginAvailable||0).toFixed(2)} ${a.currency||''}`, true);
+    setEl('ab-margin',  `${esc(parseFloat(a.marginUsed||0).toFixed(2))} ${esc(a.currency||'')}`, true);
+    setEl('ab-free',    `${esc(parseFloat(a.marginAvailable||0).toFixed(2))} ${esc(a.currency||'')}`, true);
     setEl('ab-pos',     a.openPositionCount||'0', true);
   } catch(e) {}
 }
@@ -527,14 +542,14 @@ async function loadOpenPositions() {
       const side = parseFloat(p.long?.units||0)!==0?'long':'short';
       const d    = side==='long'?p.long:p.short;
       return `<tr>
-        <td style="font-weight:700">${p.instrument}</td>
-        <td><span class="badge ${side==='long'?'bg':'br'}">${side.toUpperCase()}</span></td>
-        <td>${d?.units||'—'}</td><td>${d?.averagePrice||'—'}</td>
+        <td style="font-weight:700">${esc(p.instrument)}</td>
+        <td><span class="badge ${esc(side==='long'?'bg':'br')}">${esc(side.toUpperCase())}</span></td>
+        <td>${esc(d?.units||'—')}</td><td>${esc(d?.averagePrice||'—')}</td>
         <td>${plFmt(p.unrealizedPL)}</td><td>${plFmt(p.pl)}</td>
         <td>${jBtn(p)}</td></tr>`;
     }).join('')}</tbody></table>`;
     tableSet('overviewPositions', html);
-  } catch(e) { tableSet('overviewPositions',`<div class="err-box">${e.message}</div>`); }
+  } catch(e) { tableSet('overviewPositions',`<div class="err-box">${esc(e.message)}</div>`); }
 }
 
 // ══════════════════════════════════════════════
@@ -549,7 +564,7 @@ async function loadOpenTrades() {
     const uplEl = document.getElementById('live-total-upl');
     if (uplEl) { uplEl.textContent=`${totalUPL>=0?'+':''}${totalUPL.toFixed(2)} ${cur}`; uplEl.className='value '+(totalUPL>0?'v-green':totalUPL<0?'v-red':'v-yellow'); }
     setEl('live-trade-count', list.length, true);
-    setEl('live-margin', `${parseFloat(a.marginUsed||0).toFixed(2)} ${cur}`, true);
+    setEl('live-margin', `${esc(parseFloat(a.marginUsed||0).toFixed(2))} ${esc(cur)}`, true);
 
     if (!list.length) { tableSet('openTradesTable','<div class="empty">No open trades</div>'); }
     else {
@@ -557,21 +572,21 @@ async function loadOpenTrades() {
       ${list.map(t=>{
         const side=parseInt(t.currentUnits||0)>0?'long':'short';
         return `<tr>
-          <td style="font-family:monospace;font-size:11px;color:var(--muted)">${t.id}</td>
-          <td style="font-weight:700">${t.instrument}</td>
-          <td><span class="badge ${side==='long'?'bg':'br'}">${side.toUpperCase()}</span></td>
-          <td>${t.currentUnits}</td><td>${t.price}</td>
+          <td style="font-family:monospace;font-size:11px;color:var(--muted)">${esc(t.id)}</td>
+          <td style="font-weight:700">${esc(t.instrument)}</td>
+          <td><span class="badge ${esc(side==='long'?'bg':'br')}">${esc(side.toUpperCase())}</span></td>
+          <td>${esc(t.currentUnits)}</td><td>${esc(t.price)}</td>
           <td>${plFmt(t.unrealizedPL,cur)}</td>
-          <td style="color:var(--red)">${t.stopLossOrder?.price||'—'}</td>
-          <td style="color:var(--green)">${t.takeProfitOrder?.price||'—'}</td>
-          <td style="color:var(--yellow)">${t.trailingStopLossOrder?.distance||'—'}</td>
-          <td style="color:var(--muted);font-size:11px">${fmt(t.openTime)}</td>
+          <td style="color:var(--red)">${esc(t.stopLossOrder?.price||'—')}</td>
+          <td style="color:var(--green)">${esc(t.takeProfitOrder?.price||'—')}</td>
+          <td style="color:var(--yellow)">${esc(t.trailingStopLossOrder?.distance||'—')}</td>
+          <td style="color:var(--muted);font-size:11px">${esc(fmt(t.openTime))}</td>
           <td>${jBtn(t)}</td></tr>`;
       }).join('')}</tbody></table>`;
       tableSet('openTradesTable', html);
     }
     setEl('tradesLiveRefresh','Updated: '+new Date().toLocaleTimeString('en'),true);
-  } catch(e) { tableSet('openTradesTable',`<div class="err-box">${e.message}</div>`); }
+  } catch(e) { tableSet('openTradesTable',`<div class="err-box">${esc(e.message)}</div>`); }
 }
 
 // ══════════════════════════════════════════════
@@ -581,7 +596,7 @@ async function loadClosedTrades() {
   const limit = document.getElementById('trdLimit')?.value||50;
   tableSet('closedTradesTable','<div class="loading">Loading…</div>');
   try {
-    const rows = await api(`/db/trades?limit=${limit}`);
+    const rows = await api(`/db/trades?limit=${encodeURIComponent(limit)}`);
     const total = rows.reduce((s,r)=>s+parseFloat(r.realized_pl||0),0);
     const plEl = document.getElementById('closed-total-pl');
     if (plEl){plEl.textContent=`${total>=0?'+':''}${total.toFixed(2)}`;plEl.className='value '+(total>0?'v-green':total<0?'v-red':'v-yellow');}
@@ -589,16 +604,16 @@ async function loadClosedTrades() {
     if (!rows.length){tableSet('closedTradesTable',null);return;}
     const html=`<table><thead><tr><th>Date</th><th>Trade ID</th><th>Instrument</th><th>Action</th><th>Units</th><th>Price</th><th>Realized P&L</th><th></th></tr></thead><tbody>
     ${rows.map(r=>`<tr>
-      <td style="color:var(--muted)">${fmt(r.created_at)}</td>
-      <td style="font-family:monospace;font-size:11px;color:var(--muted)">${r.trade_id||'—'}</td>
-      <td style="font-weight:700">${r.instrument||'—'}</td>
-      <td><span class="badge bp">${r.action||'—'}</span></td>
-      <td>${r.units||'—'}</td><td>${r.price||'—'}</td>
+      <td style="color:var(--muted)">${esc(fmt(r.created_at))}</td>
+      <td style="font-family:monospace;font-size:11px;color:var(--muted)">${esc(r.trade_id||'—')}</td>
+      <td style="font-weight:700">${esc(r.instrument||'—')}</td>
+      <td><span class="badge bp">${esc(r.action||'—')}</span></td>
+      <td>${esc(r.units||'—')}</td><td>${esc(r.price||'—')}</td>
       <td>${plFmt(r.realized_pl)}</td>
       <td>${r.raw_response?jBtn(r.raw_response):'—'}</td></tr>`).join('')}
     </tbody></table>`;
     tableSet('closedTradesTable',html);
-  } catch(e){tableSet('closedTradesTable',`<div class="err-box">${e.message}</div>`);}
+  } catch(e){tableSet('closedTradesTable',`<div class="err-box">${esc(e.message)}</div>`);}
 }
 
 // ══════════════════════════════════════════════
@@ -607,15 +622,15 @@ async function loadClosedTrades() {
 function ordersHtml(rows){
   return `<table><thead><tr><th>Date</th><th>Type</th><th>Instrument</th><th>Units</th><th>Price</th><th>SL</th><th>TP</th><th>Status</th><th>Trade ID</th><th></th></tr></thead><tbody>
   ${rows.map(r=>`<tr>
-    <td style="color:var(--muted)">${fmt(r.created_at)}</td>
-    <td><span class="badge bb">${r.order_type||'—'}</span></td>
-    <td style="font-weight:600">${r.instrument||'—'}</td>
-    <td style="color:${parseInt(r.units||0)>0?'var(--green)':'var(--red)'}">${r.units||'—'}</td>
-    <td>${r.price||'—'}</td>
-    <td style="color:var(--red)">${r.stop_loss||'—'}</td>
-    <td style="color:var(--green)">${r.take_profit||'—'}</td>
+    <td style="color:var(--muted)">${esc(fmt(r.created_at))}</td>
+    <td><span class="badge bb">${esc(r.order_type||'—')}</span></td>
+    <td style="font-weight:600">${esc(r.instrument||'—')}</td>
+    <td style="color:${esc(parseInt(r.units||0)>0?'var(--green)':'var(--red)')}">${esc(r.units||'—')}</td>
+    <td>${esc(r.price||'—')}</td>
+    <td style="color:var(--red)">${esc(r.stop_loss||'—')}</td>
+    <td style="color:var(--green)">${esc(r.take_profit||'—')}</td>
     <td>${sBadge(r.status)}</td>
-    <td style="color:var(--muted);font-size:11px">${r.oanda_trade_id||'—'}</td>
+    <td style="color:var(--muted);font-size:11px">${esc(r.oanda_trade_id||'—')}</td>
     <td>${r.raw_response?jBtn(r.raw_response):'—'}</td></tr>`).join('')}
   </tbody></table>`;
 }
@@ -624,8 +639,8 @@ async function loadOrders(){
   const instr=document.getElementById('ordInstrument')?.value.trim()||'';
   const limit=document.getElementById('ordLimit')?.value||50;
   tableSet('ordersTable','<div class="loading">Loading…</div>');
-  try{const rows=await api(`/db/orders?limit=${limit}${instr?'&instrument='+instr:''}`);tableSet('ordersTable',rows.length?ordersHtml(rows):null);}
-  catch(e){tableSet('ordersTable',`<div class="err-box">${e.message}</div>`);}
+  try{const rows=await api(`/db/orders?limit=${encodeURIComponent(limit)}${instr?'&instrument='+encodeURIComponent(instr):''}`);tableSet('ordersTable',rows.length?ordersHtml(rows):null);}
+  catch(e){tableSet('ordersTable',`<div class="err-box">${esc(e.message)}</div>`);}
 }
 
 // ══════════════════════════════════════════════
@@ -634,12 +649,12 @@ async function loadOrders(){
 function errorsHtml(rows){
   return `<table><thead><tr><th>Date</th><th>Method</th><th>Path</th><th>Error Code</th><th>Message</th><th>Reject Reason</th><th></th></tr></thead><tbody>
   ${rows.map(r=>`<tr>
-    <td style="color:var(--muted)">${fmt(r.created_at)}</td>
+    <td style="color:var(--muted)">${esc(fmt(r.created_at))}</td>
     <td>${mBadge(r.method)}</td>
-    <td style="font-family:monospace;font-size:12px">${r.path||'—'}</td>
-    <td><span class="badge br">${r.error_code||'—'}</span></td>
-    <td style="max-width:220px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${r.error_message||'—'}</td>
-    <td style="color:var(--yellow)">${r.reject_reason||'—'}</td>
+    <td style="font-family:monospace;font-size:12px">${esc(r.path||'—')}</td>
+    <td><span class="badge br">${esc(r.error_code||'—')}</span></td>
+    <td style="max-width:220px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(r.error_message||'—')}</td>
+    <td style="color:var(--yellow)">${esc(r.reject_reason||'—')}</td>
     <td>${r.raw_response?jBtn(r.raw_response):'—'}</td></tr>`).join('')}
   </tbody></table>`;
 }
@@ -647,8 +662,8 @@ function errorsHtml(rows){
 async function loadErrors(){
   const limit=document.getElementById('errLimit')?.value||50;
   tableSet('errorsTable','<div class="loading">Loading…</div>');
-  try{const rows=await api(`/db/errors?limit=${limit}`);tableSet('errorsTable',rows.length?errorsHtml(rows):null);}
-  catch(e){tableSet('errorsTable',`<div class="err-box">${e.message}</div>`);}
+  try{const rows=await api(`/db/errors?limit=${encodeURIComponent(limit)}`);tableSet('errorsTable',rows.length?errorsHtml(rows):null);}
+  catch(e){tableSet('errorsTable',`<div class="err-box">${esc(e.message)}</div>`);}
 }
 
 // ══════════════════════════════════════════════
@@ -659,20 +674,20 @@ async function loadRequests(){
   const onlyErr=document.getElementById('onlyErrors')?.checked?'&only_errors=true':'';
   tableSet('requestsTable','<div class="loading">Loading…</div>');
   try{
-    const rows=await api(`/db/requests?limit=${limit}${onlyErr}`);
+    const rows=await api(`/db/requests?limit=${encodeURIComponent(limit)}${onlyErr}`);
     if(!rows.length){tableSet('requestsTable',null);return;}
     const html=`<table><thead><tr><th>Date</th><th>Method</th><th>Path</th><th>Status</th><th>ms</th><th>Error</th><th></th></tr></thead><tbody>
     ${rows.map(r=>`<tr>
-      <td style="color:var(--muted)">${fmt(r.created_at)}</td>
+      <td style="color:var(--muted)">${esc(fmt(r.created_at))}</td>
       <td>${mBadge(r.method)}</td>
-      <td style="font-family:monospace;font-size:12px">${r.path||'—'}</td>
-      <td><span class="badge ${r.status_code<400?'bg':'br'}">${r.status_code}</span></td>
-      <td style="color:var(--muted)">${r.duration_ms||'—'}</td>
-      <td style="color:var(--red);font-size:12px">${r.error_code||''}</td>
+      <td style="font-family:monospace;font-size:12px">${esc(r.path||'—')}</td>
+      <td><span class="badge ${esc(r.status_code<400?'bg':'br')}">${esc(r.status_code)}</span></td>
+      <td style="color:var(--muted)">${esc(r.duration_ms||'—')}</td>
+      <td style="color:var(--red);font-size:12px">${esc(r.error_code||'')}</td>
       <td>${r.response_body?jBtn(r.response_body):'—'}</td></tr>`).join('')}
     </tbody></table>`;
     tableSet('requestsTable',html);
-  }catch(e){tableSet('requestsTable',`<div class="err-box">${e.message}</div>`);}
+  }catch(e){tableSet('requestsTable',`<div class="err-box">${esc(e.message)}</div>`);}
 }
 
 // ══════════════════════════════════════════════
@@ -690,8 +705,8 @@ async function loadAccount(){
       ['Open Positions',a.openPositionCount],['Pending Orders',a.pendingOrderCount],
       ['Alias',a.alias],['Hedging',a.hedgingEnabled?'ON':'OFF'],
     ];
-    setEl('accountPanel',`<div class="account-grid">${fields.map(([k,v])=>`<div class="account-item"><div class="k">${k}</div><div class="v">${v??'—'}</div></div>`).join('')}</div>`);
-  }catch(e){setEl('accountPanel',`<div class="err-box">${e.message}</div>`);}
+    setEl('accountPanel',`<div class="account-grid">${fields.map(([k,v])=>`<div class="account-item"><div class="k">${esc(k)}</div><div class="v">${esc(v??'—')}</div></div>`).join('')}</div>`);
+  }catch(e){setEl('accountPanel',`<div class="err-box">${esc(e.message)}</div>`);}
 }
 
 // ══════════════════════════════════════════════
@@ -702,24 +717,24 @@ function initPriceCards(){
     const c=document.getElementById('cards-'+gk);
     if(!c)continue;
     c.innerHTML=items.map(i=>`
-      <div class="price-card" id="card-${i.id}">
-        <div class="pc-name">${i.name}</div>
-        <div class="pc-bid" id="bid-${i.id}">—</div>
-        <div class="pc-ask" id="ask-${i.id}" style="font-size:12px;color:var(--muted)">Ask: —</div>
-        <div id="spread-${i.id}" style="font-size:11px;color:var(--muted)">Spread: —</div>
-        <div class="pc-change" id="change-${i.id}">—</div>
-        <div class="pc-time" id="time-${i.id}">Sin datos</div>
+      <div class="price-card" id="card-${esc(i.id)}">
+        <div class="pc-name">${esc(i.name)}</div>
+        <div class="pc-bid" id="bid-${esc(i.id)}">—</div>
+        <div class="pc-ask" id="ask-${esc(i.id)}" style="font-size:12px;color:var(--muted)">Ask: —</div>
+        <div id="spread-${esc(i.id)}" style="font-size:11px;color:var(--muted)">Spread: —</div>
+        <div class="pc-change" id="change-${esc(i.id)}">—</div>
+        <div class="pc-time" id="time-${esc(i.id)}">Sin datos</div>
       </div>`).join('');
   }
   const tbody=document.getElementById('priceTableBody');
   if(tbody) tbody.innerHTML=ALL_INST.map(i=>`
-    <tr id="row-${i.id}">
-      <td style="font-weight:700">${i.id.replace('_','/')}</td>
-      <td style="color:var(--muted)">${i.name}</td>
-      <td id="tbid-${i.id}">—</td><td id="task-${i.id}">—</td>
-      <td id="tspread-${i.id}" style="color:var(--muted)">—</td>
-      <td id="tchange-${i.id}">—</td><td id="tpct-${i.id}">—</td>
-      <td id="ttime-${i.id}" style="color:var(--muted);font-size:11px">—</td>
+    <tr id="row-${esc(i.id)}">
+      <td style="font-weight:700">${esc(i.id.replace('_','/'))}</td>
+      <td style="color:var(--muted)">${esc(i.name)}</td>
+      <td id="tbid-${esc(i.id)}">—</td><td id="task-${esc(i.id)}">—</td>
+      <td id="tspread-${esc(i.id)}" style="color:var(--muted)">—</td>
+      <td id="tchange-${esc(i.id)}">—</td><td id="tpct-${esc(i.id)}">—</td>
+      <td id="ttime-${esc(i.id)}" style="color:var(--muted);font-size:11px">—</td>
     </tr>`).join('');
 }
 
@@ -747,7 +762,7 @@ function updatePrice(tick){
     setEl('bid-'+id,   bid.toFixed(dec), true);
     setEl('ask-'+id,   'Ask: '+ask.toFixed(dec), true);
     setEl('spread-'+id,'Spread: '+spd.toFixed(dec), true);
-    setEl('change-'+id,`<span class="${cc}">${cs}${chg.toFixed(dec)} (${cs}${chgPct.toFixed(2)}%)</span>`);
+    setEl('change-'+id,`<span class="${esc(cc)}">${esc(cs)}${esc(chg.toFixed(dec))} (${esc(cs)}${esc(chgPct.toFixed(2))}%)</span>`);
     setEl('time-'+id,  t, true);
     card.classList.remove('flash-up','flash-down');
     if(dir!=='flat'){ card.classList.add('flash-'+dir); setTimeout(()=>card.classList.remove('flash-up','flash-down'),600); }
@@ -755,8 +770,8 @@ function updatePrice(tick){
 
   // Tabla
   [['tbid-'+id,bid.toFixed(dec)],['task-'+id,ask.toFixed(dec)],['tspread-'+id,spd.toFixed(dec)]].forEach(([el,v])=>setEl(el,v,true));
-  setEl('tchange-'+id,`<span class="${cc}">${cs}${chg.toFixed(dec)}</span>`);
-  setEl('tpct-'+id,   `<span class="${cc}">${cs}${chgPct.toFixed(2)}%</span>`);
+  setEl('tchange-'+id,`<span class="${esc(cc)}">${esc(cs)}${esc(chg.toFixed(dec))}</span>`);
+  setEl('tpct-'+id,   `<span class="${esc(cc)}">${esc(cs)}${esc(chgPct.toFixed(2))}%</span>`);
   setEl('ttime-'+id,  t, true);
 
   totalTicks++;
@@ -774,7 +789,8 @@ function connectStream(){
   if(currentES){currentES.close();currentES=null;}
   const ids=ALL_INST.map(i=>i.id).join(',');
   setStreamStatus('wait','Conectando...');
-  const es=new EventSource(`/pricing/stream?instruments=${encodeURIComponent(ids)}&max_ticks=9999`);
+  const keyParam = apiKey() ? `&api_key=${encodeURIComponent(apiKey())}` : '';
+  const es=new EventSource(`/pricing/stream?instruments=${encodeURIComponent(ids)}&max_ticks=9999${keyParam}`);
   currentES=es;
   es.onopen =()=>setStreamStatus('ok','Stream activo');
   es.onmessage=e=>{
@@ -810,9 +826,9 @@ function toggleStream(){
 async function loadOverview(){
   await Promise.all([loadAccountBar(), loadStats(), loadOpenPositions()]);
   try{ const rows=await api('/db/orders?limit=8'); tableSet('overviewOrders',rows.length?ordersHtml(rows):null); }
-  catch(e){ tableSet('overviewOrders',`<div class="err-box">${e.message}</div>`); }
+  catch(e){ tableSet('overviewOrders',`<div class="err-box">${esc(e.message)}</div>`); }
   try{ const rows=await api('/db/errors?limit=5'); tableSet('overviewErrors',rows.length?errorsHtml(rows):null); }
-  catch(e){ tableSet('overviewErrors',`<div class="err-box">${e.message}</div>`); }
+  catch(e){ tableSet('overviewErrors',`<div class="err-box">${esc(e.message)}</div>`); }
 }
 
 // ══════════════════════════════════════════════

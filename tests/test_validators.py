@@ -14,7 +14,7 @@ from unittest.mock import patch, AsyncMock, MagicMock
 import json
 
 # Import validators
-from validators import (
+from oanda_mcp.validators import (
     validate_candle_params,
     validate_order_params,
     validate_trade_params,

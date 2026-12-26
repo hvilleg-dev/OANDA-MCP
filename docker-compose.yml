@@ -1,5 +1,3 @@
-version: "3.9"
-
 services:
 
   db:
@@ -7,12 +5,11 @@ services:
     container_name: oanda-db
     environment:
       POSTGRES_USER: oanda
-      POSTGRES_PASSWORD: oanda
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
       POSTGRES_DB: oanda_mcp
     volumes:
       - pgdata:/var/lib/postgresql/data
-    ports:
-      - "5432:5432"
+    # No published port: only the server container can reach the database.
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U oanda -d oanda_mcp"]
       interval: 5s
@@ -23,12 +20,13 @@ services:
   oanda-mcp:
     build: .
     container_name: oanda-mcp-server
+    # Published on this machine only. Change to "8000:8000" only behind HTTPS.
     ports:
-      - "8000:8000"
+      - "127.0.0.1:8000:8000"
     env_file:
       - .env
     environment:
-      DATABASE_URL: postgresql://oanda:oanda@db:5432/oanda_mcp
+      DATABASE_URL: postgresql://oanda:${POSTGRES_PASSWORD}@db:5432/oanda_mcp
     depends_on:
       db:
         condition: service_healthy

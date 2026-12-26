@@ -9,6 +9,12 @@ import time
 import threading
 from typing import Tuple, Dict, Optional, Callable, Any
 from functools import wraps
+from contextvars import ContextVar
+
+# Set by the server middleware so that endpoints without a ``request``
+# parameter are still limited per client and per path instead of sharing
+# one global bucket.
+current_request: ContextVar[Optional[Any]] = ContextVar("current_request", default=None)
 import logging
 
 logger = logging.getLogger(__name__)
@@ -221,7 +227,7 @@ def rate_limit(rate_per_minute: int, burst_size: Optional[int] = None):
         @wraps(func)
         async def async_wrapper(*args, **kwargs) -> Any:
             # Extract request from kwargs
-            request = kwargs.get('request')
+            request = kwargs.get('request') or current_request.get()
 
             if request is not None:
                 client_ip = request.client.host if request.client else "unknown"
@@ -268,7 +274,7 @@ def rate_limit(rate_per_minute: int, burst_size: Optional[int] = None):
         @wraps(func)
         def sync_wrapper(*args, **kwargs) -> Any:
             # Extract request from kwargs
-            request = kwargs.get('request')
+            request = kwargs.get('request') or current_request.get()
 
             if request is not None:
                 client_ip = request.client.host if request.client else "unknown"

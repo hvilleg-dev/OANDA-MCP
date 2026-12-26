@@ -9,7 +9,7 @@ from unittest.mock import AsyncMock, MagicMock, patch
 from datetime import datetime, timezone
 from pathlib import Path
 
-from src.logging_service import (
+from oanda_mcp.logging_service import (
     LoggingService,
     LoggingConfig,
     StructuredLogger,

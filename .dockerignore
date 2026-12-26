@@ -1,0 +1,24 @@
+# Keep secrets, history and local files out of the image
+.env
+.env.*
+!.env.example
+*.env
+.git
+.github
+logs
+*.log
+tests
+docs
+scripts
+htmlcov
+.coverage
+coverage.xml
+.pytest_cache
+.mypy_cache
+__pycache__
+*.py[cod]
+venv
+.venv
+SKILL.md
+QUICK_START_AGENSI.md
+skill

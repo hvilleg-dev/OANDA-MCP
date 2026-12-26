@@ -14,8 +14,8 @@ import sys
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 # Clean server module from cache
-if 'server' in sys.modules:
-    del sys.modules['server']
+if 'oanda_mcp.server' in sys.modules:
+    del sys.modules['oanda_mcp.server']
 
 
 @pytest.fixture(scope="session")
@@ -551,7 +551,8 @@ def app_fixture_with_mocks():
         mock_stream_client.request = RequestMock()
 
         # Now import server
-        import server
+        import importlib
+        server = importlib.import_module('oanda_mcp.server')
 
         # Patch circuit breaker — synchronous: call() just delegates to func()
         def mock_call(func, *args, **kwargs):
@@ -590,5 +591,5 @@ def app_fixture_with_mocks():
         oanda_patcher.stop()
         env_patch.stop()
         # Clean modules after test
-        if 'server' in sys.modules:
-            del sys.modules['server']
+        if 'oanda_mcp.server' in sys.modules:
+            del sys.modules['oanda_mcp.server']

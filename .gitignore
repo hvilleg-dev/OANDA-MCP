@@ -65,7 +65,12 @@ pgdata/
 
 # Docker
 docker-compose.override.yml
-.dockerignore
+
+# Paid agent skill: distributed only through agensi.io, never in this repo
+SKILL.md
+QUICK_START_AGENSI.md
+skill/
+*.skill.zip
 
 # Sensitive files
 credentials.json

@@ -7,7 +7,7 @@ from unittest.mock import AsyncMock, MagicMock, patch
 from datetime import datetime, timedelta
 
 # Import optimization components
-from src.db_optimizer import (
+from oanda_mcp.db_optimizer import (
     QueryCache,
     PoolMonitor,
     OptimizedConnectionPool,
@@ -263,7 +263,7 @@ class TestOptimizedConnectionPool:
     @pytest.mark.asyncio
     async def test_pool_initialize_creates_pool(self):
         """Test pool initialization creates asyncpg pool"""
-        with patch('src.db_optimizer.asyncpg.create_pool') as mock_create:
+        with patch('oanda_mcp.db_optimizer.asyncpg.create_pool') as mock_create:
             mock_pool = AsyncMock()
             # Make create_pool awaitable
             async def async_create_pool(*args, **kwargs):

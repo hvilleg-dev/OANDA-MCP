@@ -203,7 +203,7 @@ class RequestLogger:
             path=path,
             query_params=query_params,
             headers=sanitized_headers,
-            body=body if method != "POST" else "<redacted>",
+            body=body if method not in ("POST", "PATCH", "PUT") else "<redacted>",
         )
 
     def log_response(

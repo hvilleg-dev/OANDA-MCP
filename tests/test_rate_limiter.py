@@ -18,7 +18,7 @@ from fastapi.testclient import TestClient
 from fastapi.responses import JSONResponse
 
 # Import rate limiter
-from rate_limiter import TokenBucketLimiter, rate_limit, get_rate_limiter
+from oanda_mcp.rate_limiter import TokenBucketLimiter, rate_limit, get_rate_limiter
 
 
 class TestTokenBucketLimiter:
@@ -440,7 +440,7 @@ class TestIntegrationWithRealApp:
             'OANDA_ENVIRONMENT': 'practice',
             'DATABASE_URL': 'postgresql://test:test@localhost/test_db'
         }):
-            from server import app
+            from oanda_mcp.server import app
             yield app
 
     @pytest.fixture
@@ -514,7 +514,7 @@ class TestRateLimiterEdgeCasesWithDecorator:
 
     def test_delete_request_rate_limited(self):
         """Test DELETE requests are rate limited"""
-        from rate_limiter import _rate_limiters
+        from oanda_mcp.rate_limiter import _rate_limiters
         # Clear any cached limiters to avoid test pollution
         _rate_limiters.clear()
 

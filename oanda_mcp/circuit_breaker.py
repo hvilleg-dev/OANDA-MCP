@@ -76,6 +76,31 @@ class CircuitBreaker:
                 else:
                     raise CircuitBreakerOpenError(0)
 
+        return self._run(func, *args, **kwargs)
+
+    def call_always(self, func: Callable, *args, **kwargs) -> Any:
+        """
+        Execute func even when the breaker is OPEN, still recording the result.
+
+        Used for risk-reducing operations (closing trades or positions,
+        cancelling orders, setting stop losses) so that an open breaker never
+        stops a client from getting out of the market.
+        """
+        with self._lock:
+            self._total_calls += 1
+        return self._run(func, *args, **kwargs)
+
+    @staticmethod
+    def is_client_error(exc: BaseException) -> bool:
+        """True for OANDA rejections caused by the request itself (4xx except 429).
+
+        Those say nothing about OANDA's health, so they must not open the
+        breaker: otherwise a few invalid requests would block every call.
+        """
+        code = getattr(exc, "code", None)
+        return isinstance(code, int) and 400 <= code < 500 and code != 429
+
+    def _run(self, func: Callable, *args, **kwargs) -> Any:
         try:
             result = func(*args, **kwargs)
             self._on_success()
@@ -83,7 +108,10 @@ class CircuitBreaker:
         except CircuitBreakerOpenError:
             raise
         except Exception as exc:
-            self._on_failure(exc)
+            if self.is_client_error(exc):
+                self._on_success()
+            else:
+                self._on_failure(exc)
             raise
 
     def get_status(self) -> Dict[str, Any]:
