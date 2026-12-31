@@ -25,6 +25,20 @@ OANDA MCP Server connects Claude (or any MCP client) and your own scripts to an 
 - **Resilience**: circuit breaker, per-client rate limiting, input validation and duplicate-order protection
 - **Optional PostgreSQL audit trail** of requests, orders, trades and errors
 
+### How it works
+
+```mermaid
+graph LR
+    C["Claude or any MCP client"] -- "SSE + JSON-RPC" --> S
+    P["Your scripts"] -- "REST + API key" --> S
+    D["Browser: /dashboard"] --> S
+    subgraph S["OANDA MCP Server (FastAPI)"]
+      A["API key and rate limit"] --> R["Risk controls"] --> B["Circuit breaker"]
+    end
+    B --> O["OANDA v20 API (practice or live)"]
+    S -. optional .-> DB[("PostgreSQL audit log")]
+```
+
 > ⚠️ Start with `OANDA_ENVIRONMENT=practice`. A live account stays read-only until you set `ALLOW_LIVE_TRADING=true`.
 
 ---
@@ -332,7 +346,7 @@ mypy
 pip-audit -r requirements.txt
 ```
 
-CI runs all of these on Python 3.11, 3.12 and 3.13 for every push to `main` and every pull request. Dependabot proposes dependency updates weekly.
+CI runs all of these on Python 3.11, 3.12 and 3.13 for every push to `main` and every pull request, and runs the tests on Windows and macOS too. Dependabot proposes dependency updates weekly.
 
 ---
 
@@ -343,6 +357,12 @@ CI runs all of these on Python 3.11, 3.12 and 3.13 for every push to `main` and 
 - [docs/DASHBOARD.md](docs/DASHBOARD.md) — Dashboard tabs, access and screenshots
 - [docs/reference/](docs/reference/) — OANDA v20 API reference material
 - [CHANGELOG.md](CHANGELOG.md) — Release history and upgrade notes
+
+---
+
+## Contributing
+
+Contributions are welcome. Read [CONTRIBUTING.md](CONTRIBUTING.md), the [code of conduct](CODE_OF_CONDUCT.md) and the [security policy](SECURITY.md) first. Never share real OANDA credentials in issues or pull requests.
 
 ---
 

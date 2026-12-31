@@ -25,6 +25,20 @@ OANDA MCP Server conecta a Claude (o cualquier cliente MCP) y a tus propios scri
 - **Resiliencia**: circuit breaker, límite de peticiones por cliente, validación de datos y protección contra órdenes duplicadas
 - **Registro de auditoría opcional en PostgreSQL** de peticiones, órdenes, trades y errores
 
+### Cómo funciona
+
+```mermaid
+graph LR
+    C["Claude o cualquier cliente MCP"] -- "SSE + JSON-RPC" --> S
+    P["Tus scripts"] -- "REST + API key" --> S
+    D["Navegador: /dashboard"] --> S
+    subgraph S["OANDA MCP Server (FastAPI)"]
+      A["Clave de API y límite"] --> R["Controles de riesgo"] --> B["Circuit breaker"]
+    end
+    B --> O["OANDA v20 API (práctica o real)"]
+    S -. opcional .-> DB[("Auditoría en PostgreSQL")]
+```
+
 > ⚠️ Empieza con `OANDA_ENVIRONMENT=practice`. Una cuenta real queda en solo lectura hasta que pongas `ALLOW_LIVE_TRADING=true`.
 
 ---
@@ -332,7 +346,7 @@ mypy
 pip-audit -r requirements.txt
 ```
 
-La CI ejecuta todo esto en Python 3.11, 3.12 y 3.13 en cada push a `main` y en cada pull request. Dependabot propone actualizaciones de dependencias cada semana.
+La CI ejecuta todo esto en Python 3.11, 3.12 y 3.13 en cada push a `main` y en cada pull request, y también corre las pruebas en Windows y macOS. Dependabot propone actualizaciones de dependencias cada semana.
 
 ---
 
@@ -343,6 +357,12 @@ La CI ejecuta todo esto en Python 3.11, 3.12 y 3.13 en cada push a `main` y en c
 - [docs/DASHBOARD.md](docs/DASHBOARD.md) — Pestañas del dashboard, acceso y capturas
 - [docs/reference/](docs/reference/) — Material de referencia de la API OANDA v20
 - [CHANGELOG.md](CHANGELOG.md) — Historial de versiones y notas para actualizar
+
+---
+
+## Contribuir
+
+Las contribuciones son bienvenidas. Lee primero [CONTRIBUTING.es.md](CONTRIBUTING.es.md), el [código de conducta](CODE_OF_CONDUCT.es.md) y la [política de seguridad](SECURITY.es.md). Nunca compartas credenciales reales de OANDA en issues o pull requests.
 
 ---
 
