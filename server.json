@@ -1,0 +1,65 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "io.github.hvilleg-dev/oanda-mcp",
+  "title": "OANDA MCP",
+  "description": "MCP server for the OANDA v20 trading API, with server-side risk controls and a web dashboard.",
+  "repository": {
+    "url": "https://github.com/hvilleg-dev/OANDA-MCP",
+    "source": "github"
+  },
+  "version": "5.0.0",
+  "packages": [
+    {
+      "registryType": "oci",
+      "identifier": "ghcr.io/hvilleg-dev/oanda-mcp:5.0.0",
+      "runtimeHint": "docker",
+      "runtimeArguments": [
+        {
+          "type": "named",
+          "name": "-p",
+          "value": "127.0.0.1:8000:8000",
+          "description": "Publish the server on this computer only"
+        }
+      ],
+      "transport": {
+        "type": "sse",
+        "url": "http://localhost:8000/sse",
+        "headers": [
+          {
+            "name": "Authorization",
+            "value": "Bearer {OANDA_MCP_API_KEY}",
+            "description": "Key that clients send to this server"
+          }
+        ]
+      },
+      "environmentVariables": [
+        {
+          "name": "OANDA_API_KEY",
+          "description": "Your OANDA v20 API token",
+          "isRequired": true,
+          "isSecret": true
+        },
+        {
+          "name": "OANDA_ACCOUNT_ID",
+          "description": "Your OANDA account ID",
+          "isRequired": true
+        },
+        {
+          "name": "OANDA_ENVIRONMENT",
+          "description": "practice (default) or live",
+          "default": "practice",
+          "choices": [
+            "practice",
+            "live"
+          ]
+        },
+        {
+          "name": "OANDA_MCP_API_KEY",
+          "description": "Key clients must send to this server, 16+ characters",
+          "isRequired": true,
+          "isSecret": true
+        }
+      ]
+    }
+  ]
+}

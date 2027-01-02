@@ -11,6 +11,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Contributing guide, code of conduct and security policy, in English and Spanish.
 - "How it works" diagram in both READMEs.
 - CI also runs the tests on Windows and macOS (Python 3.12).
+- `server.json`, a Docker label and a manual "Publish image" workflow, so the server can be listed in the official MCP Registry as `io.github.hvilleg-dev/oanda-mcp` (Docker image on ghcr.io).
 
 ## [5.0.0] - 2026-12-26
 
