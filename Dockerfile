@@ -1,5 +1,9 @@
 FROM python:3.11-slim
 
+# Lets the official MCP Registry verify that this image belongs to io.github.hvilleg-dev/oanda-mcp
+LABEL io.modelcontextprotocol.server.name="io.github.hvilleg-dev/oanda-mcp" \
+      org.opencontainers.image.source="https://github.com/hvilleg-dev/OANDA-MCP"
+
 ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
     HOST=0.0.0.0 \
